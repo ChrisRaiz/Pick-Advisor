@@ -261,6 +261,7 @@ assert.deepEqual(
   'hero-traits.csv and the statistics must list the same heroes'
 );
 
+const kMapModes = ['Control', 'Escort', 'Flashpoint', 'Hybrid', 'Push'];
 const kMapFeatures = ['high_ground', 'long_range', 'close_range'];
 const kSituations = [
   'vs_dive', 'vs_brawl', 'vs_poke', 'with_dive', 'with_brawl', 'with_poke',
@@ -269,12 +270,16 @@ const kSituations = [
 const words = text => text.split(' ').filter(Boolean);
 
 const mapFeatures = {};
+const mapModes = {};
 const statisticMaps = new Set(out.maps.map(r => r.map));
 for (const r of readCsv('data/map-traits.csv')) {
-  assert.ok(statisticMaps.has(r.map), `map-traits.csv: unknown map ${r.map}`);
+  if (!statisticMaps.has(r.map)) console.log(`${r.map}: no statistics, so the app uses its mode's average`);
   words(r.features).forEach(f => assert.ok(kMapFeatures.includes(f), `${r.map}: unknown feature ${f}`));
+  assert.ok(kMapModes.includes(r.mode), `${r.map}: unknown mode "${r.mode}"`);
   mapFeatures[r.map] = words(r.features);
+  mapModes[r.map] = r.mode;
 }
+statisticMaps.forEach(map => assert.ok(mapModes[map], `map-traits.csv: ${map} is missing`));
 
 const perks = {};
 for (const r of readCsv('data/hero-perks.csv')) {
@@ -296,7 +301,7 @@ for (const hero of Object.keys(traits)) for (const level of ['minor', 'major']) 
 fs.mkdirSync('public/data', { recursive: true });
 for (const { mode } of kFormats) {
   const ranks = {};
-  const rankOf = r => (ranks[r.rank] ??= { heroes: {}, maps: {}, matchups: {}, synergies: {} });
+  const rankOf = r => (ranks[r.rank] ??= { heroes: {}, maps: {}, modes: {}, matchups: {}, synergies: {} });
   const mine = rows => rows.filter(r => r.mode === mode);
 
   for (const r of mine(out.heroes)) rankOf(r).heroes[r.hero] = { win: r.win_rate_pct, pick: r.pick_rate_pct };
@@ -304,7 +309,13 @@ for (const { mode } of kFormats) {
   for (const r of mine(out.matchups)) (rankOf(r).matchups[r.hero] ??= {})[r.enemy] = r.matchup_points;
   for (const r of mine(out.synergies)) (rankOf(r).synergies[r.hero] ??= {})[r.ally] = r.synergy_points;
 
+  for (const { heroes, maps, modes } of Object.values(ranks)) for (const mapMode of kMapModes) {
+    const inMode = Object.keys(maps).filter(map => mapModes[map] === mapMode);
+    modes[mapMode] = Object.fromEntries(Object.keys(heroes).map(hero =>
+      [hero, round(mean(inMode.map(map => maps[map][hero])))]));
+  }
+
   const file = `public/data/baseline-${mode.toLowerCase()}.json`;
-  fs.writeFileSync(file, JSON.stringify({ traits, perks, mapFeatures, ranks }));
+  fs.writeFileSync(file, JSON.stringify({ traits, perks, mapFeatures, mapModes, ranks }));
   console.log(`${file}: ${Math.round(fs.statSync(file).size / 1024)} KB`);
 }

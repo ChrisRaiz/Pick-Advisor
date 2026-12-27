@@ -19,14 +19,14 @@ const traits = {
 };
 const baseline = (extra = {}) => ({
   heroes: Object.fromEntries(Object.keys(traits).map(h => [h, { win: 50, pick: 5 }])),
-  maps: {}, matchups: {}, synergies: {}, ...extra
+  maps: {}, modes: {}, matchups: {}, synergies: {}, ...extra
 });
 const none = buildTailoring([], w);
 const context = (b = baseline(), t = none, newHeroPenalty = false) =>
   ({ baseline: b, tailoring: t, traits, weights: w, newHeroPenalty });
-const match = (extra = {}) => ({ map: 'Ilios', hero: 'Ana', allies: [], enemies: [], ...extra });
+const match = (extra = {}) => ({ map: 'Ilios', mode: 'Control', hero: 'Ana', allies: [], enemies: [], ...extra });
 const results = (count, wins, extra = {}) => Array.from({ length: count }, (_, i) =>
-  ({ hero: 'Ana', map: 'Ilios', enemies: [], won: i < wins, expected: 50, weight: 1, ...extra }));
+  ({ hero: 'Ana', map: 'Ilios', mode: 'Control', enemies: [], won: i < wins, expected: 50, weight: 1, ...extra }));
 const points = (p, factor) => (p.breakdown.find(l => l.factor === factor) || { points: 0 }).points;
 const near = (actual, expected, by = 0.05) =>
   assert.ok(Math.abs(actual - expected) <= by, `${actual} is not close to ${expected}`);
@@ -216,4 +216,38 @@ test('map points count in full, up to the limit', () => {
     points(predict(match(), context(baseline({ maps: { Ilios: { Ana: value } } }))), 'map');
   assert.equal(mapPoints(2), 2);
   assert.equal(mapPoints(9), w.limit.map);
+});
+
+const escort = (count, wins) => ['Dorado', 'Havana', 'Rialto', 'Junkertown']
+  .flatMap(map => results(count, wins, { map, mode: 'Escort' }));
+
+test('results in a mode carry over to maps of that mode never played', () => {
+  const t = buildTailoring([...escort(25, 17), ...results(100, 50)], w);
+  const on = (map, mode) => predict(match({ map, mode }), context(baseline(), t));
+  const route = on('Route 66', 'Escort');
+  assert.ok(points(route, 'yourMode') > 2, `${points(route, 'yourMode')}`);
+  assert.ok(route.chance > on('Busan', 'Control').chance + 3);
+});
+
+test('results on one map mostly stay on that map until other maps agree', () => {
+  const modePoints = r => points(predict(match({ map: 'Route 66', mode: 'Escort' }),
+    context(baseline(), buildTailoring([...r, ...results(100, 50)], w))), 'yourMode');
+  assert.ok(modePoints(results(100, 68, { map: 'Dorado', mode: 'Escort' })) < modePoints(escort(25, 17)));
+});
+
+test('matches with an unknown mode are not grouped together', () => {
+  const t = buildTailoring(results(100, 80, { mode: undefined }), w);
+  assert.equal(points(predict(match({ mode: undefined }), context(baseline(), t)), 'yourMode'), 0);
+});
+
+test('the levels of tailoring share the matches exactly once', () => {
+  near(Object.values(w.tailoringShare).reduce((sum, v) => sum + v, 0), 1, 1e-9);
+});
+
+test('a map without statistics uses a reduced average of its mode', () => {
+  const b = baseline({ maps: { Ilios: { Ana: 3 } }, modes: { Control: { Ana: 2 } } });
+  const mapPoints = extra => points(predict(match(extra), context(b)), 'map');
+  assert.equal(mapPoints({ map: 'Brand New' }), 2 * w.trust.modeAverage);
+  assert.equal(mapPoints({ map: 'Ilios' }), 3);
+  assert.equal(mapPoints({ map: 'Brand New', mode: undefined }), 0);
 });

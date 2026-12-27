@@ -4,6 +4,8 @@ import type { Weights } from './weights';
 export interface HeroResult {
   hero: string;
   map: string;
+  // Such as Escort, left out when unknown
+  mode?: string;
   enemies: string[];
   won: boolean;
   // The baseline's win chance for this match, so only what differs from it is learned
@@ -13,7 +15,7 @@ export interface HeroResult {
 }
 
 export interface Tailoring {
-  // Points by key: '' is overall, then hero, hero|map and hero>enemy
+  // Points by key: '' is overall, then hero, hero@mode, hero|map and hero>enemy
   effects: Record<string, number>;
   // Weighted matches on each hero
   experience: Record<string, number>;
@@ -21,6 +23,7 @@ export interface Tailoring {
 }
 
 export const kOverall = '';
+export const modeKey = (hero: string, mode: string) => `${hero}@${mode}`;
 export const mapKey = (hero: string, map: string) => `${hero}|${map}`;
 export const matchupKey = (hero: string, enemy: string) => `${hero}>${enemy}`;
 
@@ -49,6 +52,9 @@ export function buildTailoring(
     experience[r.hero] = (experience[r.hero] || 0) + r.weight;
     addTo(kOverall, half / share.overall, i);
     addTo(r.hero, half / share.hero, i);
+    if (r.mode) {
+      addTo(modeKey(r.hero, r.mode), half / share.mode, i);
+    }
     addTo(mapKey(r.hero, r.map), half / share.map, i);
     r.enemies.forEach(e => addTo(matchupKey(r.hero, e), weights.matchupHalfTrustMatches, i));
   });

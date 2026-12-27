@@ -2,7 +2,7 @@ import type { HeroTraits } from './traits';
 import type { Tailoring } from './tailoring';
 import type { Weights } from './weights';
 import { similarity } from './traits';
-import { kOverall, mapKey, matchupKey } from './tailoring';
+import { kOverall, mapKey, matchupKey, modeKey } from './tailoring';
 
 type Table = Record<string, Record<string, number>>;
 
@@ -12,6 +12,8 @@ export interface Baseline {
   heroes: Record<string, { win: number, pick: number }>;
   // Points a hero gains on a map, beyond its own strength
   maps: Table;
+  // Average map points by mode, for maps without statistics
+  modes: Table;
   // Points a hero gains against an enemy hero, beyond both heroes' own strength
   matchups: Table;
   // Points a pair gains together, beyond both heroes' own strength
@@ -20,6 +22,8 @@ export interface Baseline {
 
 export interface MatchState {
   map: string;
+  // Such as Escort, left out when unknown
+  mode?: string;
   hero: string;
   allies: string[];
   // Only the enemies seen so far
@@ -82,9 +86,10 @@ function newHeroPenalty(hero: string, { baseline, tailoring, traits, weights }: 
 
 export function predict(match: MatchState, context: Context): Prediction {
   const { baseline: b, tailoring, weights: w } = context;
-  const { hero, map, allies, enemies } = match;
+  const { hero, map, mode, allies, enemies } = match;
   const strength = (h: string) => (b.heroes[h] ? b.heroes[h].win - kEven : 0);
-  const onMap = (h: string) => lookup(b.maps, map, h) ?? 0;
+  const onMap = (h: string) => lookup(b.maps, map, h) ??
+    w.trust.modeAverage * (mode && lookup(b.modes, mode, h) || 0);
   const others = (effect: (h: string) => number) =>
     w.trust.otherPlayers * (sum(allies.map(effect)) - sum(enemies.map(effect)));
   const team = [hero, ...allies];
@@ -93,6 +98,7 @@ export function predict(match: MatchState, context: Context): Prediction {
   const yours = [
     { factor: 'yourOverall', points: learned(kOverall) },
     { factor: 'yourHero', points: learned(hero) },
+    { factor: 'yourMode', points: mode ? learned(modeKey(hero, mode)) : 0 },
     { factor: 'yourMap', points: learned(mapKey(hero, map)) },
     { factor: 'yourMatchups', points: sum(enemies.map(e => learned(matchupKey(hero, e)))) }
   ];

@@ -2,14 +2,16 @@
 // Replace them once they can be tested against recorded matches.
 export const kWeights = {
   // How much of each measured effect to trust (0 to 1)
-  trust: { otherPlayers: 0.5, map: 1, matchups: 0.2, synergies: 0.3 },
+  // modeAverage is for a map without statistics, where its mode's average stands in.
+  trust: { otherPlayers: 0.5, map: 1, modeAverage: 0.5, matchups: 0.2, synergies: 0.3 },
   // The most each factor can move the win chance
   limit: { map: 6, matchups: 8, synergies: 4, tailoring: 15 },
   // Matches at which a player's own results count for half
   halfTrustMatches: 40,
-  // How a player's results are divided between general skill, the hero, and the hero on a map.
+  // How a player's results are divided between general skill, the hero, and the hero in a
+  // mode and on a map.
   // These add up to 1, so together they reach half trust at halfTrustMatches.
-  tailoringShare: { overall: 0.3, hero: 0.45, map: 0.25 },
+  tailoringShare: { overall: 0.3, hero: 0.35, mode: 0.2, map: 0.15 },
   // Matches against one enemy hero at which that matchup counts for half
   matchupHalfTrustMatches: 150,
   newHero: {

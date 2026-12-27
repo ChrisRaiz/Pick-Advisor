@@ -10,6 +10,8 @@ interface BaselineFile {
   perks: Record<string, Perk[]>;
   // Such as high_ground, by map
   mapFeatures: Record<string, string[]>;
+  // Such as Escort, by map
+  mapModes: Record<string, string>;
   ranks: Record<string, Baseline>;
 }
 
