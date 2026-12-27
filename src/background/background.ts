@@ -1,10 +1,13 @@
 import {
   OWGames,
   OWGameListener,
+  OWGamesEvents,
   OWWindow
 } from '@overwolf/overwolf-api-ts';
 
-import { kWindowNames, kGameClassIds } from "../consts";
+import { kWindowNames, kGameClassIds, kGamesFeatures } from "../consts";
+import { MatchRecorder } from "../match-log";
+import { saveMatch } from "../match-store";
 
 import RunningGameInfo = overwolf.games.RunningGameInfo;
 import AppLaunchTriggeredEvent = overwolf.extensions.AppLaunchTriggeredEvent;
@@ -19,11 +22,26 @@ class BackgroundController {
   private static _instance: BackgroundController;
   private _windows: Record<string, OWWindow> = {};
   private _gameListener: OWGameListener;
+  private _gameEvents: OWGamesEvents;
+  private _recorder = new MatchRecorder(match => {
+    saveMatch(match).catch(e => console.error('Could not save match:', e));
+  });
 
   private constructor() {
     // Populating the background controller's window dictionary
     this._windows[kWindowNames.desktop] = new OWWindow(kWindowNames.desktop);
     this._windows[kWindowNames.inGame] = new OWWindow(kWindowNames.inGame);
+
+    // Recording runs here because the in-game window can be closed mid-match
+    this._gameEvents = new OWGamesEvents(
+      {
+        onInfoUpdates: info => this._recorder.info(info, Date.now()),
+        onNewEvents: e => e.events.forEach(
+          event => this._recorder.event(event.name, event.data, Date.now())
+        )
+      },
+      kGamesFeatures.get(kGameClassIds[0])
+    );
 
     // When a a supported game game is started or is ended, toggle the app's windows
     this._gameListener = new OWGameListener({
@@ -79,9 +97,12 @@ class BackgroundController {
     }
 
     if (info.isRunning) {
+      this._gameEvents.start();
       this._windows[kWindowNames.desktop].close();
       this._windows[kWindowNames.inGame].restore();
     } else {
+      this._gameEvents.stop();
+      this._recorder.stop();
       this._windows[kWindowNames.desktop].restore();
       this._windows[kWindowNames.inGame].close();
     }

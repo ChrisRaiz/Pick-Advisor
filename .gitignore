@@ -29,5 +29,6 @@ yarn-error.log*
 # Overwolf packages
 *.opk
 
-# Model training data
+# Datasets, model training data and exported matches
+data/
 *.csv

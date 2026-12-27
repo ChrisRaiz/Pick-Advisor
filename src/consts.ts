@@ -6,7 +6,9 @@ export const kGamesFeatures = new Map<number, string[]>([
       'game_info',
       'match_info',
       'kill',
-      'death'
+      'death',
+      'assist',
+      'roster'
     ]
   ],
 ]);
