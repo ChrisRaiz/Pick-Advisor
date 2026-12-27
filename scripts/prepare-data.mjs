@@ -6,9 +6,11 @@ import assert from 'node:assert/strict';
 
 const kAll = 'All Ranks';
 const kFormats = [
-  { mode: '5V5', heroes: '03', loses: '08', beats: '10', synergies: '12', bans: '14', maps: '17' },
+  { mode: '5V5', heroes: '03', loses: '08', beats: '10', synergies: '12', bans: '14', maps: '17', banRates: '21' },
   { mode: '6V6', heroes: '04', loses: '09', beats: '11', synergies: '13', bans: '15', maps: '18' }
 ];
+const kAllMaps = 'All Maps';
+const kBanRanks = { 'All Tiers': kAll, 'Grandmaster and Champion': 'Grandmaster+' };
 const kPer10 = ['kills', 'deaths', 'assists', 'damage', 'healing', 'mitigation'].map(s => `${s}_per10`);
 
 function readCsv(file) {
@@ -45,7 +47,7 @@ for (const file of fs.readdirSync('data').filter(f => /^\d\d_.*\.csv$/.test(f)))
   source[file.slice(0, 2)] = readCsv(`data/${file}`);
 }
 
-const out = { heroes: [], maps: [], matchups: [], synergies: [], profiles: [], map_styles: [] };
+const out = { heroes: [], maps: [], matchups: [], synergies: [], profiles: [], map_styles: [], bans: [] };
 
 for (const format of kFormats) {
   const { mode } = format;
@@ -217,6 +219,19 @@ for (const format of kFormats) {
     });
   }
 
+  // Ban rates exist for 5v5 only. -1 means no data, so the rank's average over all maps fills in.
+  const banRows = (source[format.banRates] || []).map(r => ({
+    rank: kBanRanks[r.tier] || r.tier, map: r.map, hero: r.hero, rate: +r.ban_rate_pct
+  }));
+  const overall = Object.fromEntries(
+    banRows.filter(r => r.map === kAllMaps).map(r => [`${r.rank}|${r.hero}`, r.rate]));
+  for (const { rank, map, hero, rate } of banRows) {
+    assert.ok(ranks.includes(rank) && heroes.includes(hero), `Unknown rank or hero: ${rank}, ${hero}`);
+    const ban = rate < 0 ? overall[`${rank}|${hero}`] : rate;
+    assert.ok(ban >= 0 && ban <= 100, `${rank}, ${map}, ${hero}: ban rate ${ban}`);
+    out.bans.push({ mode, rank, map, hero, ban_rate_pct: ban, from: rate < 0 ? 'all_maps' : 'map' });
+  }
+
   console.log(mode, { halfTrust, kept, trust });
 
   // Every hero, rank and map must be present, with no broken numbers
@@ -279,6 +294,14 @@ for (const r of readCsv('data/map-traits.csv')) {
   mapFeatures[r.map] = words(r.features);
   mapModes[r.map] = r.mode;
 }
+for (const mode of new Set(out.bans.map(r => r.mode))) {
+  const rows = out.bans.filter(r => r.mode === mode);
+  const ranks = new Set(out.heroes.map(r => r.rank));
+  assert.deepEqual([...new Set(rows.map(r => r.map))].sort(), [kAllMaps, ...Object.keys(mapModes)].sort(),
+    'The ban rates and map-traits.csv must list the same maps');
+  assert.equal(new Set(rows.map(r => `${r.rank}|${r.map}|${r.hero}`)).size,
+    ranks.size * (Object.keys(mapModes).length + 1) * Object.keys(traits).length, 'Ban rates are missing');
+}
 statisticMaps.forEach(map => assert.ok(mapModes[map], `map-traits.csv: ${map} is missing`));
 
 const perks = {};
@@ -308,6 +331,7 @@ for (const { mode } of kFormats) {
   for (const r of mine(out.maps)) (rankOf(r).maps[r.map] ??= {})[r.hero] = r.map_points;
   for (const r of mine(out.matchups)) (rankOf(r).matchups[r.hero] ??= {})[r.enemy] = r.matchup_points;
   for (const r of mine(out.synergies)) (rankOf(r).synergies[r.hero] ??= {})[r.ally] = r.synergy_points;
+  for (const r of mine(out.bans)) ((rankOf(r).bans ??= {})[r.map] ??= {})[r.hero] = r.ban_rate_pct;
 
   for (const { heroes, maps, modes } of Object.values(ranks)) for (const mapMode of kMapModes) {
     const inMode = Object.keys(maps).filter(map => mapModes[map] === mapMode);

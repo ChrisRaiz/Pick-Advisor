@@ -1,9 +1,10 @@
-import { MatchRecord } from './match-log';
+import type { MatchRecord } from './match-log';
 
 const kStore = 'matches';
 
-// Saving the same match again replaces the earlier copy. Matches stay on this PC.
-export function saveMatch(match: MatchRecord): Promise<void> {
+function request<T>(
+  mode: IDBTransactionMode, use: (store: IDBObjectStore) => IDBRequest<T>
+): Promise<T> {
   return new Promise((resolve, reject) => {
     const open = indexedDB.open('pick-advisor', 1);
 
@@ -11,11 +12,21 @@ export function saveMatch(match: MatchRecord): Promise<void> {
     open.onerror = () => reject(open.error);
     open.onsuccess = () => {
       const db = open.result;
-      const tx = db.transaction(kStore, 'readwrite');
+      const tx = db.transaction(kStore, mode);
+      const done = use(tx.objectStore(kStore));
 
-      tx.objectStore(kStore).put(match);
-      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.oncomplete = () => { db.close(); resolve(done.result); };
       tx.onabort = () => { db.close(); reject(tx.error); };
     };
   });
+}
+
+// Saving the same match again replaces the earlier copy. Matches stay on this PC.
+export async function saveMatch(match: MatchRecord): Promise<void> {
+  await request('readwrite', store => store.put(match));
+}
+
+// Oldest first
+export function loadMatches(): Promise<MatchRecord[]> {
+  return request('readonly', store => store.getAll());
 }

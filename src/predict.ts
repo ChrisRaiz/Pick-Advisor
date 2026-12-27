@@ -18,6 +18,8 @@ export interface Baseline {
   matchups: Table;
   // Points a pair gains together, beyond both heroes' own strength
   synergies: Table;
+  // Percent of matches in which a hero is banned, by map and for 'All Maps'. Only known for 5v5.
+  bans?: Table;
 }
 
 export interface MatchState {
