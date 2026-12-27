@@ -42,7 +42,7 @@ test('unknown maps, heroes and matchups fall back to even instead of failing', (
 
 test('the breakdown always adds up to the win chance', () => {
   const b = baseline({
-    maps: { Ilios: { Ana: 58, Pharah: 53 } },
+    maps: { Ilios: { Ana: 5, Pharah: 3 } },
     matchups: { Ana: { Pharah: -30 } },
     synergies: { Ana: { Reinhardt: 9 } }
   });
@@ -52,8 +52,8 @@ test('the breakdown always adds up to the win chance', () => {
   near(50 + p.breakdown.reduce((sum, l) => sum + l.points, 0), p.chance, 1e-9);
 });
 
-test('a map only adds what the hero win rate does not already include', () => {
-  const b = baseline({ maps: { Ilios: { Ana: 55 } } });
+test('a map adds its points on top of the hero win rate', () => {
+  const b = baseline({ maps: { Ilios: { Ana: 2 } } });
   b.heroes.Ana.win = 53;
   const p = predict(match(), context(b));
   near(points(p, 'hero'), 3);
@@ -131,6 +131,18 @@ test('the new hero penalty fades with matches and with similar heroes', () => {
   assert.equal(penalty(none), -5);
   near(penalty(on('Widowmaker', 40)), -2.5);
   assert.ok(penalty(on('Cassidy', 100)) > penalty(on('Reinhardt', 100)) + 1);
+});
+
+test('rarely picked heroes start with a larger penalty', () => {
+  const b = baseline();
+  b.heroes.Widowmaker.pick = 3;
+  assert.equal(points(predict(match({ hero: 'Widowmaker' }), context(b, none, true)), 'newHero'), -6);
+});
+
+test('ordinary matchups leave room below the limit', () => {
+  const b = baseline({ matchups: { Ana: { Pharah: 5, Cassidy: 5, Reinhardt: 5 } } });
+  const p = predict(match({ enemies: ['Pharah', 'Cassidy', 'Reinhardt'] }), context(b));
+  assert.ok(points(p, 'matchups') < w.limit.matchups / 2);
 });
 
 test('the new hero penalty can be turned off', () => {

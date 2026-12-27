@@ -10,7 +10,7 @@ type Table = Record<string, Record<string, number>>;
 export interface Baseline {
   // Win and pick rate, in percent
   heroes: Record<string, { win: number, pick: number }>;
-  // Win rate by map, then hero
+  // Points a hero gains on a map, beyond its own strength
   maps: Table;
   // Points a hero gains against an enemy hero, beyond both heroes' own strength
   matchups: Table;
@@ -84,11 +84,7 @@ export function predict(match: MatchState, context: Context): Prediction {
   const { baseline: b, tailoring, weights: w } = context;
   const { hero, map, allies, enemies } = match;
   const strength = (h: string) => (b.heroes[h] ? b.heroes[h].win - kEven : 0);
-  // The map's win rate already includes the hero's own strength
-  const onMap = (h: string) => {
-    const win = lookup(b.maps, map, h);
-    return win === undefined ? 0 : win - kEven - strength(h);
-  };
+  const onMap = (h: string) => lookup(b.maps, map, h) ?? 0;
   const others = (effect: (h: string) => number) =>
     w.trust.otherPlayers * (sum(allies.map(effect)) - sum(enemies.map(effect)));
   const team = [hero, ...allies];

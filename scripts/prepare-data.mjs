@@ -1,0 +1,238 @@
+// Turns the collected CSVs in data/ into the smaller, corrected files in data/model/.
+// Run from the project folder: node scripts/prepare-data.mjs
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+
+const kAll = 'All Ranks';
+const kFormats = [
+  { mode: '5V5', heroes: '03', loses: '08', beats: '10', synergies: '12', bans: '14', maps: '17' },
+  { mode: '6V6', heroes: '04', loses: '09', beats: '11', synergies: '13', bans: '15', maps: '18' }
+];
+const kPer10 = ['kills', 'deaths', 'assists', 'damage', 'healing', 'mitigation'].map(s => `${s}_per10`);
+
+function readCsv(file) {
+  const text = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '').replace(/\r/g, '');
+  const rows = [[]];
+  // Each match is one cell, quoted or not, and what ends it
+  for (const [, quoted, plain, end] of text.matchAll(/(?:"((?:[^"]|"")*)"|([^",\n]*))(,|\n|$)/g)) {
+    rows.at(-1).push(quoted === undefined ? plain : quoted.replace(/""/g, '"'));
+    if (end === '\n') rows.push([]);
+  }
+  const [header, ...body] = rows.filter(r => r.length > 1);
+  return body.map(r => Object.fromEntries(header.map((name, i) => [name, r[i] ?? ''])));
+}
+
+const cell = v => (/[",\n]/.test(v) ? `"${String(v).replace(/"/g, '""')}"` : v);
+
+function writeCsv(name, rows) {
+  const header = Object.keys(rows[0]);
+  const lines = [header, ...rows.map(r => header.map(h => r[h]))].map(r => r.map(cell).join(','));
+  fs.writeFileSync(`data/model/${name}.csv`, lines.join('\n') + '\n');
+  console.log(`${name}.csv: ${rows.length} rows`);
+}
+
+const round = v => Math.round(v * 100) / 100 || 0;
+const mean = values => values.reduce((a, b) => a + b, 0) / values.length;
+const slug = name => name.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+
+// Slope of a line through zero
+const slope = pairs =>
+  pairs.reduce((t, [x, y]) => t + x * y, 0) / pairs.reduce((t, [x]) => t + x * x, 0);
+
+const source = {};
+for (const file of fs.readdirSync('data').filter(f => /^\d\d_.*\.csv$/.test(f))) {
+  source[file.slice(0, 2)] = readCsv(`data/${file}`);
+}
+
+const out = { heroes: [], maps: [], matchups: [], synergies: [], profiles: [], map_styles: [] };
+
+for (const format of kFormats) {
+  const { mode } = format;
+  const heroRows = source[format.heroes];
+  const heroes = [...new Set(heroRows.map(r => r.hero))].sort();
+  const ranks = [...new Set(heroRows.map(r => r.rank))];
+  const stats = Object.fromEntries(heroRows.map(r => [`${r.rank}|${r.hero}`, r]));
+  const strength = (rank, hero) => stats[`${rank}|${hero}`].win_rate_pct - 50;
+  const byRank = rows => rows.filter(r => r.rank !== kAll);
+
+  // The site pulls small samples towards 50%. Work out how strongly, then pull towards the
+  // hero's All Ranks value instead.
+  const error = k => byRank(heroRows).reduce((t, r) => {
+    const n = +r.sample_matches;
+    return t + (r.win_rate_pct - 50 - n / (n + k) * strength(kAll, r.hero)) ** 2;
+  }, 0);
+  let halfTrust = 0;
+  while (error(halfTrust + 10) < error(halfTrust)) halfTrust += 10;
+
+  for (const r of heroRows) {
+    const all = stats[`${kAll}|${r.hero}`];
+    const n = +r.sample_matches;
+    const missing = r.rank === kAll ? 0 : halfTrust / (n + halfTrust);
+    const per10 = r.kills_per10 === '' ? all : r;
+    out.heroes.push({
+      mode, rank: r.rank, hero: r.hero, role: r.role,
+      win_rate_pct: round(+r.win_rate_pct + missing * strength(kAll, r.hero)),
+      win_rate_pct_source: +r.win_rate_pct,
+      pick_rate_pct: +r.pick_rate_pct, matches: n, confidence: r.confidence,
+      ...Object.fromEntries(kPer10.map(s => [s, +per10[s]])),
+      per10_from: per10 === r ? 'rank' : 'all_ranks'
+    });
+  }
+
+  // Map win rates are pulled towards 50% much harder than hero win rates. kept is the part of a
+  // hero's strength that survives at each confidence level.
+  const mapRows = source[format.maps];
+  const kept = {};
+  for (const confidence of new Set(mapRows.map(r => r.confidence))) {
+    kept[confidence] = Math.min(1, slope(mapRows.filter(r => r.confidence === confidence)
+      .map(r => [strength(r.rank, r.hero), r.win_rate_pct - 50])));
+  }
+  const mapEffect = {};
+  for (const r of mapRows) {
+    mapEffect[`${r.rank}|${r.map}|${r.hero}`] = {
+      confidence: r.confidence,
+      kept: kept[r.confidence],
+      points: r.win_rate_pct - 50 - kept[r.confidence] * strength(r.rank, r.hero)
+    };
+  }
+  // A map can't make every hero better, so remove what all heroes on it share
+  const mapNames = [...new Set(mapRows.map(r => r.map))].sort();
+  for (const rank of ranks) for (const map of mapNames) {
+    const effects = heroes.map(h => mapEffect[`${rank}|${map}|${h}`]).filter(Boolean);
+    const shared = effects.length ? mean(effects.map(e => e.points)) : 0;
+    effects.forEach(e => { e.points -= shared; });
+  }
+  for (const rank of ranks) for (const map of mapNames) for (const hero of heroes) {
+    const all = mapEffect[`${kAll}|${map}|${hero}`];
+    const own = rank === kAll ? undefined : mapEffect[`${rank}|${map}|${hero}`];
+    out.maps.push({
+      mode, rank, map, hero,
+      map_points: round(own ? own.points + (1 - own.kept) * all.points : all.points),
+      confidence: (own || all).confidence,
+      from: rank === kAll || !own ? 'all_ranks' : 'rank_and_all_ranks'
+    });
+  }
+
+  // Matchups. Positive means hero does well against enemy.
+  const bySlug = Object.fromEntries(heroes.map(h => [slug(h), h]));
+  const full = {};
+  for (const r of source[16].filter(row => row.mode === mode)) {
+    full[`${r.counter_hero}|${bySlug[slug(r.hero_slug)]}`] = +r.counter_rating;
+  }
+  const own = {};
+  const seen = (rank, hero, enemy, rating, confidence) => {
+    // A rank page without enough data shows the All Ranks number instead
+    if (rank === kAll || Math.abs(rating - full[`${hero}|${enemy}`]) < 0.05) return;
+    const known = own[`${rank}|${hero}|${enemy}`];
+    own[`${rank}|${hero}|${enemy}`] = { rating, confidence: confidence || known?.confidence };
+    own[`${rank}|${enemy}|${hero}`] = { rating: -rating, confidence: confidence || known?.confidence };
+  };
+  for (const r of source[format.bans]) seen(r.rank, r.ban_hero, r.hero, +r.counter_rating_vs_hero, r.confidence);
+  for (const r of source[format.beats]) seen(r.rank, r.hero, r.countered_hero, +r.counter_rating, r.confidence);
+  for (const r of source[format.loses]) seen(r.rank, r.counter_hero, r.hero, +r.counter_rating, r.confidence);
+
+  // How far rank numbers sit from All Ranks at the best confidence is taken as real difference
+  // between ranks. Anything beyond that at lower confidence is noise.
+  const spread = {};
+  for (const [key, { rating, confidence }] of Object.entries(own)) {
+    (spread[confidence] ??= []).push((rating - full[key.slice(key.indexOf('|') + 1)]) ** 2);
+  }
+  const real = Math.min(...Object.values(spread).filter(s => s.length > 100).map(mean));
+  const trust = Object.fromEntries(Object.entries(spread).map(([c, s]) => [c, Math.min(1, real / mean(s))]));
+
+  for (const rank of ranks) {
+    const rating = (hero, enemy) => {
+      const all = full[`${hero}|${enemy}`];
+      const o = own[`${rank}|${hero}|${enemy}`];
+      return o ? all + trust[o.confidence] * (o.rating - all) : all;
+    };
+    const pick = h => +stats[`${rank}|${h}`].pick_rate_pct;
+    // How the hero does against everyone is already in its win rate, so it's removed here
+    const general = Object.fromEntries(heroes.map(h => {
+      const others = heroes.filter(e => e !== h);
+      return [h, others.reduce((t, e) => t + pick(e) * rating(h, e), 0) /
+        others.reduce((t, e) => t + pick(e), 0)];
+    }));
+    heroes.forEach((hero, i) => heroes.slice(i + 1).forEach(enemy => {
+      const o = own[`${rank}|${hero}|${enemy}`];
+      out.matchups.push({
+        mode, rank, hero, enemy,
+        matchup_points: round(rating(hero, enemy) - general[hero] + general[enemy]),
+        rating_all_ranks: full[`${hero}|${enemy}`],
+        rating_at_rank: o ? o.rating : '',
+        confidence: o ? o.confidence : '',
+        from: o ? 'rank_and_all_ranks' : 'all_ranks'
+      });
+    }));
+  }
+
+  // Synergies. The site's combined win rate is both heroes' win rates added together plus the
+  // pair's bonus, so the bonus can be worked out where only the combined number is listed.
+  const bonus = {};
+  for (const listed of [false, true]) {
+    for (const r of source[format.synergies].filter(s => (s.synergy_above_expected_pct !== '') === listed)) {
+      const pair = [r.hero, r.partner].sort().join('|');
+      bonus[`${r.rank}|${pair}`] = {
+        points: listed ? +r.synergy_above_expected_pct
+          : r.combined_win_rate_pct - 50 - strength(r.rank, r.hero) - strength(r.rank, r.partner),
+        confidence: r.confidence,
+        measured: listed ? 'listed' : 'worked_out'
+      };
+    }
+  }
+  const pairs = [...new Set(Object.keys(bonus).map(k => k.slice(k.indexOf('|') + 1)))].sort();
+  for (const rank of ranks) for (const pair of pairs) {
+    const found = bonus[`${rank}|${pair}`] || bonus[`${kAll}|${pair}`];
+    if (!found) continue;
+    const [hero, ally] = pair.split('|');
+    out.synergies.push({
+      mode, rank, hero, ally, synergy_points: round(found.points), confidence: found.confidence,
+      measured: found.measured, from: bonus[`${rank}|${pair}`] ? 'rank' : 'all_ranks'
+    });
+  }
+
+  const deaths = Object.fromEntries(source[20].filter(r => r.mode === mode).map(r => [r.hero, r]));
+  for (const r of source['07'].filter(f => f.mode === mode)) {
+    out.profiles.push({
+      mode, hero: r.hero, role: r.role,
+      poke_fit_pct: +r.poke_fit_pct, rush_fit_pct: +r.rush_fit_pct, dive_fit_pct: +r.dive_fit_pct,
+      best_fit: r.best_fit,
+      first_death_pct: deaths[r.hero].first_death_pct,
+      first_death_vs_role_points: deaths[r.hero].vs_role_avg_pct_points
+    });
+  }
+
+  const overview = source[19].filter(r => r.mode === mode);
+  for (const r of overview) {
+    const all = overview.find(o => o.map === r.map && o.rank === kAll);
+    const styles = r.poke_win_rate_pct === '' ? all : r;
+    out.map_styles.push({
+      mode, rank: r.rank, map: r.map,
+      pick_share_pct: +(r.pick_share_pct || all.pick_share_pct),
+      poke_win_rate_pct: +styles.poke_win_rate_pct,
+      rush_win_rate_pct: +styles.rush_win_rate_pct,
+      dive_win_rate_pct: +styles.dive_win_rate_pct,
+      styles_from: styles === all ? 'all_ranks' : 'rank'
+    });
+  }
+
+  console.log(mode, { halfTrust, kept, trust });
+
+  // Every hero, rank and map must be present, with no broken numbers
+  const count = heroes.length;
+  const mine = rows => rows.filter(r => r.mode === mode);
+  assert.equal(mine(out.heroes).length, count * ranks.length);
+  assert.equal(mine(out.maps).length, count * ranks.length * mapNames.length);
+  assert.equal(mine(out.matchups).length, count * (count - 1) / 2 * ranks.length);
+  assert.equal(mine(out.profiles).length, count);
+  assert.equal(mine(out.map_styles).length, ranks.length * mapNames.length);
+}
+
+for (const rows of Object.values(out)) {
+  for (const row of rows) for (const [name, value] of Object.entries(row)) {
+    assert.ok(value !== undefined && !Number.isNaN(value), `${name} is missing in ${JSON.stringify(row)}`);
+  }
+}
+
+fs.mkdirSync('data/model', { recursive: true });
+Object.entries(out).forEach(([name, rows]) => writeCsv(name, rows));
