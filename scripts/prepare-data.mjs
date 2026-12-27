@@ -1,4 +1,5 @@
-// Turns the collected CSVs in data/ into the smaller, corrected files in data/model/.
+// Turns the collected CSVs in data/ into the smaller, corrected files in data/model/, and into
+// the two files the app loads from public/data/. Git ignores all of them.
 // Run from the project folder: node scripts/prepare-data.mjs
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
@@ -236,3 +237,74 @@ for (const rows of Object.values(out)) {
 
 fs.mkdirSync('data/model', { recursive: true });
 Object.entries(out).forEach(([name, rows]) => writeCsv(name, rows));
+
+const traits = {};
+for (const r of readCsv('data/hero-traits.csv')) {
+  const numbers = { aimDemand: +r.aim_demand, difficulty: +r.difficulty, mobility: +r.mobility };
+  Object.entries(numbers).forEach(([name, v]) =>
+    assert.ok(v >= 1 && v <= 5, `${r.hero}: ${name} must be 1 to 5`));
+  assert.ok(['short', 'mid', 'long'].includes(r.range), `${r.hero}: unknown range "${r.range}"`);
+  assert.ok(['brawl', 'dive', 'poke'].includes(r.primary_playstyle), `${r.hero}: unknown playstyle`);
+  traits[r.hero] = {
+    role: r.role,
+    aimTypes: [r.primary_aim_type, r.secondary_aim_type_1, r.secondary_aim_type_2].filter(Boolean),
+    ...numbers,
+    range: r.range,
+    playstyle: r.primary_playstyle,
+    barrier: [r.primary_barrier_interaction, r.secondary_barrier_interaction_1].includes('provides'),
+    crowdControl: Object.entries(r).some(([k, v]) => k.includes('utility') && v === 'crowd-control')
+  };
+}
+assert.deepEqual(
+  Object.keys(traits).sort(),
+  [...new Set(out.heroes.map(r => r.hero))].sort(),
+  'hero-traits.csv and the statistics must list the same heroes'
+);
+
+const kMapFeatures = ['high_ground', 'long_range', 'close_range'];
+const kSituations = [
+  'vs_dive', 'vs_brawl', 'vs_poke', 'with_dive', 'with_brawl', 'with_poke',
+  'vs_barriers', 'vs_cc', 'vs_fliers', ...kMapFeatures
+];
+const words = text => text.split(' ').filter(Boolean);
+
+const mapFeatures = {};
+const statisticMaps = new Set(out.maps.map(r => r.map));
+for (const r of readCsv('data/map-traits.csv')) {
+  assert.ok(statisticMaps.has(r.map), `map-traits.csv: unknown map ${r.map}`);
+  words(r.features).forEach(f => assert.ok(kMapFeatures.includes(f), `${r.map}: unknown feature ${f}`));
+  mapFeatures[r.map] = words(r.features);
+}
+
+const perks = {};
+for (const r of readCsv('data/hero-perks.csv')) {
+  assert.ok(traits[r.hero], `hero-perks.csv: unknown hero ${r.hero}`);
+  assert.ok(['minor', 'major'].includes(r.level), `${r.hero}: ${r.perk} must be minor or major`);
+  words(r.situations).forEach(s => assert.ok(kSituations.includes(s), `${r.perk}: unknown situation ${s}`));
+  (perks[r.hero] ??= []).push({
+    perk: r.perk, level: r.level, default: r.default === 'yes',
+    situations: words(r.situations), effect: r.effect, when: r.choose_when
+  });
+}
+for (const hero of Object.keys(traits)) for (const level of ['minor', 'major']) {
+  const choices = (perks[hero] || []).filter(p => p.level === level);
+  assert.ok(choices.length < 2 || choices.filter(p => p.default).length === 1,
+    `${hero} needs exactly one default ${level} perk`);
+  if (choices.length !== 2) console.log(`${hero}: ${choices.length} ${level} perk(s) listed, expected 2`);
+}
+
+fs.mkdirSync('public/data', { recursive: true });
+for (const { mode } of kFormats) {
+  const ranks = {};
+  const rankOf = r => (ranks[r.rank] ??= { heroes: {}, maps: {}, matchups: {}, synergies: {} });
+  const mine = rows => rows.filter(r => r.mode === mode);
+
+  for (const r of mine(out.heroes)) rankOf(r).heroes[r.hero] = { win: r.win_rate_pct, pick: r.pick_rate_pct };
+  for (const r of mine(out.maps)) (rankOf(r).maps[r.map] ??= {})[r.hero] = r.map_points;
+  for (const r of mine(out.matchups)) (rankOf(r).matchups[r.hero] ??= {})[r.enemy] = r.matchup_points;
+  for (const r of mine(out.synergies)) (rankOf(r).synergies[r.hero] ??= {})[r.ally] = r.synergy_points;
+
+  const file = `public/data/baseline-${mode.toLowerCase()}.json`;
+  fs.writeFileSync(file, JSON.stringify({ traits, perks, mapFeatures, ranks }));
+  console.log(`${file}: ${Math.round(fs.statSync(file).size / 1024)} KB`);
+}

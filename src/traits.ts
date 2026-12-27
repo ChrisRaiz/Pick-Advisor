@@ -7,6 +7,10 @@ export interface HeroTraits {
   difficulty: number;
   mobility: number;
   range: 'short' | 'mid' | 'long';
+  playstyle: 'brawl' | 'dive' | 'poke';
+  // Has a barrier of its own
+  barrier: boolean;
+  crowdControl: boolean;
 }
 
 const kRanges = ['short', 'mid', 'long'];

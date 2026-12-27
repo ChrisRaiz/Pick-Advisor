@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { kWeights as w } from '../src/weights.ts';
 import { similarity } from '../src/traits.ts';
 import { buildTailoring } from '../src/tailoring.ts';
-import { predict, rankPicks, pickableHeroes } from '../src/predict.ts';
+import { predict, rankPicks, pickableHeroes, mapFit } from '../src/predict.ts';
 import { swapValue } from '../src/swap.ts';
 
 const trait = (role, aimTypes, aimDemand, difficulty, mobility, range) =>
@@ -196,4 +196,24 @@ test('repeated quick swaps are discouraged and flagged', () => {
   assert.equal(s.suggest, false);
   assert.equal(s.overSwapping, true);
   assert.equal(swap({ swapsSoFar: 3, matchSeconds: 900 }).overSwapping, false);
+});
+
+test('map fit runs from 0 for the worst hero on a map to 100 for the best', () => {
+  const b = baseline({ maps: { Ilios: { Ana: -0.5, Kiriko: 0.1, Pharah: 0.2, Sojourn: 0.2, Cassidy: 0.9 } } });
+  assert.equal(mapFit(b, 'Ilios', 'Ana'), 0);
+  assert.equal(mapFit(b, 'Ilios', 'Kiriko'), 25);
+  assert.equal(mapFit(b, 'Ilios', 'Pharah'), mapFit(b, 'Ilios', 'Sojourn'));
+  assert.equal(mapFit(b, 'Ilios', 'Cassidy'), 100);
+});
+
+test('map fit is left out when there is no data', () => {
+  assert.equal(mapFit(baseline(), 'Ilios', 'Ana'), undefined);
+  assert.equal(mapFit(baseline({ maps: { Ilios: { Ana: 1 } } }), 'Ilios', 'Mystery'), undefined);
+});
+
+test('map points count in full, up to the limit', () => {
+  const mapPoints = value =>
+    points(predict(match(), context(baseline({ maps: { Ilios: { Ana: value } } }))), 'map');
+  assert.equal(mapPoints(2), 2);
+  assert.equal(mapPoints(9), w.limit.map);
 });

@@ -2,7 +2,7 @@
 // Replace them once they can be tested against recorded matches.
 export const kWeights = {
   // How much of each measured effect to trust (0 to 1)
-  trust: { otherPlayers: 0.5, map: 0.7, matchups: 0.2, synergies: 0.3 },
+  trust: { otherPlayers: 0.5, map: 1, matchups: 0.2, synergies: 0.3 },
   // The most each factor can move the win chance
   limit: { map: 6, matchups: 8, synergies: 4, tailoring: 15 },
   // Matches at which a player's own results count for half

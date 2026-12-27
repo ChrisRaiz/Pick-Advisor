@@ -151,3 +151,18 @@ export function pickableHeroes(
     hero => (!role || traits[hero].role === role) && !unavailable.includes(hero)
   );
 }
+
+// For display only: how a hero's map points rank among all heroes, from 0 (worst) to 100 (best)
+export function mapFit(baseline: Baseline, map: string, hero: string): number | undefined {
+  const own = lookup(baseline.maps, map, hero);
+
+  if (own === undefined) {
+    return undefined;
+  }
+
+  const all = Object.values(baseline.maps[map]);
+  const worse = all.filter(points => points < own).length;
+  const better = all.filter(points => points > own).length;
+
+  return worse + better ? Math.round(100 * worse / (worse + better)) : 50;
+}
