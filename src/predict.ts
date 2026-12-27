@@ -1,0 +1,157 @@
+import type { HeroTraits } from './traits';
+import type { Tailoring } from './tailoring';
+import type { Weights } from './weights';
+import { similarity } from './traits';
+import { kOverall, mapKey, matchupKey } from './tailoring';
+
+type Table = Record<string, Record<string, number>>;
+
+// Statistics for one format and rank
+export interface Baseline {
+  // Win and pick rate, in percent
+  heroes: Record<string, { win: number, pick: number }>;
+  // Win rate by map, then hero
+  maps: Table;
+  // Points a hero gains against an enemy hero, beyond both heroes' own strength
+  matchups: Table;
+  // Points a pair gains together, beyond both heroes' own strength
+  synergies: Table;
+}
+
+export interface MatchState {
+  map: string;
+  hero: string;
+  allies: string[];
+  // Only the enemies seen so far
+  enemies: string[];
+}
+
+export interface Context {
+  baseline: Baseline;
+  tailoring: Tailoring;
+  traits: Record<string, HeroTraits>;
+  weights: Weights;
+  newHeroPenalty: boolean;
+}
+
+export interface Prediction {
+  hero: string;
+  // Percent
+  chance: number;
+  // The likely range is chance plus or minus this
+  margin: number;
+  // Points that add up, from 50, to the chance
+  breakdown: { factor: string, points: number }[];
+}
+
+const kEven = 50;
+const sum = (values: number[]) => values.reduce((total, v) => total + v, 0);
+const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
+
+const lookup = (table: Table, a: string, b: string): number | undefined => table[a] && table[a][b];
+
+function matchup(b: Baseline, hero: string, enemy: string) {
+  return lookup(b.matchups, hero, enemy) ?? -(lookup(b.matchups, enemy, hero) ?? 0);
+}
+
+function teamSynergy(b: Baseline, team: string[]) {
+  return sum(team.map((hero, i) => sum(team.slice(i + 1).map(
+    ally => lookup(b.synergies, hero, ally) ?? lookup(b.synergies, ally, hero) ?? 0
+  ))));
+}
+
+function newHeroPenalty(hero: string, { baseline, tailoring, traits, weights }: Context) {
+  const own = traits[hero];
+
+  if (!own) {
+    return 0;
+  }
+
+  const { pointsPerDifficulty, rarePoints, rareBelow } = weights.newHero;
+  const stats = baseline.heroes[hero];
+  const start = own.difficulty * pointsPerDifficulty +
+    (stats && stats.pick < rareBelow ? rarePoints : 0);
+  const readiness = Object.entries(tailoring.experience).map(([played, matches]) =>
+    traits[played]
+      ? similarity(own, traits[played]) * matches / (matches + weights.halfTrustMatches)
+      : 0
+  );
+
+  return -start * (1 - Math.max(0, ...readiness));
+}
+
+export function predict(match: MatchState, context: Context): Prediction {
+  const { baseline: b, tailoring, weights: w } = context;
+  const { hero, map, allies, enemies } = match;
+  const strength = (h: string) => (b.heroes[h] ? b.heroes[h].win - kEven : 0);
+  // The map's win rate already includes the hero's own strength
+  const onMap = (h: string) => {
+    const win = lookup(b.maps, map, h);
+    return win === undefined ? 0 : win - kEven - strength(h);
+  };
+  const others = (effect: (h: string) => number) =>
+    w.trust.otherPlayers * (sum(allies.map(effect)) - sum(enemies.map(effect)));
+  const team = [hero, ...allies];
+  const learned = (key: string) => tailoring.effects[key] || 0;
+
+  const yours = [
+    { factor: 'yourOverall', points: learned(kOverall) },
+    { factor: 'yourHero', points: learned(hero) },
+    { factor: 'yourMap', points: learned(mapKey(hero, map)) },
+    { factor: 'yourMatchups', points: sum(enemies.map(e => learned(matchupKey(hero, e)))) }
+  ];
+  const yourTotal = sum(yours.map(l => l.points));
+  const scale = yourTotal ? clamp(yourTotal, w.limit.tailoring) / yourTotal : 1;
+
+  const breakdown = [
+    { factor: 'hero', points: strength(hero) },
+    { factor: 'teams', points: others(strength) },
+    { factor: 'map', points: clamp(w.trust.map * (onMap(hero) + others(onMap)), w.limit.map) },
+    {
+      factor: 'matchups',
+      points: clamp(
+        w.trust.matchups * sum(team.map(h => sum(enemies.map(e => matchup(b, h, e))))),
+        w.limit.matchups
+      )
+    },
+    {
+      factor: 'synergies',
+      points: clamp(
+        w.trust.synergies * (teamSynergy(b, team) - teamSynergy(b, enemies)),
+        w.limit.synergies
+      )
+    },
+    ...yours.map(l => ({ ...l, points: l.points * scale })),
+    { factor: 'newHero', points: context.newHeroPenalty ? newHeroPenalty(hero, context) : 0 }
+  ].filter(l => l.points !== 0);
+
+  return {
+    hero,
+    chance: Math.max(1, Math.min(99, kEven + sum(breakdown.map(l => l.points)))),
+    margin: 1.96 * kEven / Math.sqrt((tailoring.experience[hero] || 0) + w.halfTrustMatches),
+    breakdown
+  };
+}
+
+export function rankPicks(
+  match: Omit<MatchState, 'hero'>,
+  heroes: string[],
+  context: Context
+): Prediction[] {
+  return heroes
+    .map(hero => predict({ ...match, hero }, context))
+    .sort((a, b) => b.chance - a.chance);
+}
+
+// Leave role out for Open Queue
+export function pickableHeroes(
+  traits: Record<string, HeroTraits>,
+  { role, banned = [], taken = [], never = [] }:
+    { role?: string, banned?: string[], taken?: string[], never?: string[] }
+): string[] {
+  const unavailable = [...banned, ...taken, ...never];
+
+  return Object.keys(traits).filter(
+    hero => (!role || traits[hero].role === role) && !unavailable.includes(hero)
+  );
+}

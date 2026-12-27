@@ -4,7 +4,7 @@
   "description": "Overwolf app with map vote, ban and hero pick recommendations for Overwatch",
   "main": "index.js",
   "scripts": {
-    "test": "node --test",
+    "test": "node --import ./test/resolve-ts.mjs --test",
     "build": "webpack --mode=development --env makeOpk",
     "dev": "webpack --watch --mode=development",
     "watch": "webpack --watch --mode=development"

@@ -1,0 +1,187 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { kWeights as w } from '../src/weights.ts';
+import { similarity } from '../src/traits.ts';
+import { buildTailoring } from '../src/tailoring.ts';
+import { predict, rankPicks, pickableHeroes } from '../src/predict.ts';
+import { swapValue } from '../src/swap.ts';
+
+const trait = (role, aimTypes, aimDemand, difficulty, mobility, range) =>
+  ({ role, aimTypes, aimDemand, difficulty, mobility, range });
+const traits = {
+  Widowmaker: trait('Damage', ['hitscan', 'projectile'], 5, 5, 3, 'long'),
+  Cassidy: trait('Damage', ['hitscan', 'projectile', 'lock-on'], 5, 3, 2, 'mid'),
+  Sojourn: trait('Damage', ['projectile', 'hitscan'], 5, 4, 4, 'long'),
+  Reinhardt: trait('Tank', ['melee', 'projectile'], 1, 2, 2, 'short'),
+  Ana: trait('Support', ['projectile', 'hitscan'], 4, 4, 1, 'long'),
+  Kiriko: trait('Support', ['projectile'], 4, 3, 4, 'mid'),
+  Pharah: trait('Damage', ['projectile'], 3, 3, 5, 'mid')
+};
+const baseline = (extra = {}) => ({
+  heroes: Object.fromEntries(Object.keys(traits).map(h => [h, { win: 50, pick: 5 }])),
+  maps: {}, matchups: {}, synergies: {}, ...extra
+});
+const none = buildTailoring([], w);
+const context = (b = baseline(), t = none, newHeroPenalty = false) =>
+  ({ baseline: b, tailoring: t, traits, weights: w, newHeroPenalty });
+const match = (extra = {}) => ({ map: 'Ilios', hero: 'Ana', allies: [], enemies: [], ...extra });
+const results = (count, wins, extra = {}) => Array.from({ length: count }, (_, i) =>
+  ({ hero: 'Ana', map: 'Ilios', enemies: [], won: i < wins, expected: 50, weight: 1, ...extra }));
+const points = (p, factor) => (p.breakdown.find(l => l.factor === factor) || { points: 0 }).points;
+const near = (actual, expected, by = 0.05) =>
+  assert.ok(Math.abs(actual - expected) <= by, `${actual} is not close to ${expected}`);
+
+test('an average match with no data is even', () => {
+  assert.equal(predict(match(), context()).chance, 50);
+});
+
+test('unknown maps, heroes and matchups fall back to even instead of failing', () => {
+  const p = predict(match({ hero: 'Brand New', map: 'Nowhere', enemies: ['Mystery'] }), context());
+  assert.equal(p.chance, 50);
+});
+
+test('the breakdown always adds up to the win chance', () => {
+  const b = baseline({
+    maps: { Ilios: { Ana: 58, Pharah: 53 } },
+    matchups: { Ana: { Pharah: -30 } },
+    synergies: { Ana: { Reinhardt: 9 } }
+  });
+  b.heroes.Ana.win = 53;
+  const t = buildTailoring(results(300, 260), w);
+  const p = predict(match({ allies: ['Reinhardt'], enemies: ['Pharah'] }), context(b, t, true));
+  near(50 + p.breakdown.reduce((sum, l) => sum + l.points, 0), p.chance, 1e-9);
+});
+
+test('a map only adds what the hero win rate does not already include', () => {
+  const b = baseline({ maps: { Ilios: { Ana: 55 } } });
+  b.heroes.Ana.win = 53;
+  const p = predict(match(), context(b));
+  near(points(p, 'hero'), 3);
+  near(points(p, 'map'), 2 * w.trust.map);
+});
+
+test('the enemy team lowers the win chance the same way allies raise it', () => {
+  const b = baseline();
+  b.heroes.Pharah.win = 54;
+  const ally = predict(match({ allies: ['Pharah'] }), context(b)).chance;
+  const enemy = predict(match({ enemies: ['Pharah'] }), context(b)).chance;
+  near(ally - 50, 50 - enemy);
+  assert.ok(ally > 50);
+});
+
+test('many counters cannot move the odds past the limit', () => {
+  const b = baseline({ matchups: { Ana: { Pharah: -20, Cassidy: -20 } } });
+  const p = predict(match({ enemies: ['Pharah', 'Cassidy'] }), context(b));
+  assert.equal(points(p, 'matchups'), -w.limit.matchups);
+});
+
+test('five matches count far less than 500 at the same win rate', () => {
+  const few = predict(match(), context(baseline(), buildTailoring(results(5, 3), w)));
+  const many = predict(match(), context(baseline(), buildTailoring(results(500, 300), w)));
+  assert.ok(few.chance - 50 < 2.2, `${few.chance}`);
+  assert.ok(many.chance - 50 > 9, `${many.chance}`);
+  assert.ok(few.margin > many.margin * 2);
+});
+
+test('500 and 1,000 matches give nearly the same result', () => {
+  const at = n => predict(match(), context(baseline(), buildTailoring(results(n, n * 0.6), w))).chance;
+  near(at(1000), at(500), 0.6);
+});
+
+test('a player who beats the baseline by 8 on Ana sees most of that in the odds', () => {
+  const t = buildTailoring(results(500, 290), w);
+  near(predict(match(), context(baseline(), t)).chance, 58, 0.6);
+});
+
+test('general skill, shown on several heroes, also raises heroes never used', () => {
+  const played = ['Ana', 'Cassidy', 'Sojourn', 'Reinhardt', 'Pharah'];
+  const chanceFor = r => predict(match({ hero: 'Kiriko' }), context(baseline(), buildTailoring(r, w))).chance;
+  const several = chanceFor(played.flatMap(hero => results(100, 58, { hero })));
+  assert.ok(several > 54, `${several}`);
+  assert.ok(chanceFor(results(500, 290)) < several);
+});
+
+test('results that only match the baseline add nothing', () => {
+  const t = buildTailoring(results(500, 290, { expected: 58 }), w);
+  near(predict(match(), context(baseline(), t)).chance, 50);
+});
+
+test('beating a statistical counter shrinks its penalty', () => {
+  const b = baseline({ matchups: { Ana: { Pharah: -8 } } });
+  const m = match({ enemies: ['Pharah'] });
+  const t = buildTailoring([
+    ...results(200, 100),
+    ...results(100, 65, { enemies: ['Pharah'], expected: 46 })
+  ], w);
+  const p = predict(m, context(b, t));
+  assert.ok(points(p, 'yourMatchups') > 4, `${points(p, 'yourMatchups')}`);
+  assert.ok(p.chance > predict(m, context(b)).chance);
+});
+
+test('similarity follows aim, difficulty, mobility and range', () => {
+  near(similarity(traits.Sojourn, traits.Widowmaker), 0.88, 0.02);
+  near(similarity(traits.Cassidy, traits.Widowmaker), 0.78, 0.02);
+  assert.ok(similarity(traits.Reinhardt, traits.Widowmaker) < 0.3);
+  assert.equal(similarity(traits.Ana, traits.Ana), 1);
+});
+
+test('the new hero penalty fades with matches and with similar heroes', () => {
+  const penalty = t => points(predict(match({ hero: 'Widowmaker' }), context(baseline(), t, true)), 'newHero');
+  const on = (hero, n) => buildTailoring(results(n, n / 2, { hero }), w);
+  assert.equal(penalty(none), -5);
+  near(penalty(on('Widowmaker', 40)), -2.5);
+  assert.ok(penalty(on('Cassidy', 100)) > penalty(on('Reinhardt', 100)) + 1);
+});
+
+test('the new hero penalty can be turned off', () => {
+  const p = predict(match({ hero: 'Widowmaker' }), context(baseline(), none, false));
+  assert.equal(points(p, 'newHero'), 0);
+});
+
+test('heroes named at setup count as experience', () => {
+  const t = buildTailoring([], w, ['Widowmaker']);
+  near(points(predict(match({ hero: 'Widowmaker' }), context(baseline(), t, true)), 'newHero'), -2.5);
+});
+
+test('picks are ranked best first and the penalty never hides a hero', () => {
+  const b = baseline();
+  b.heroes.Kiriko.win = 54;
+  const picks = rankPicks(match(), ['Widowmaker', 'Ana', 'Kiriko'], context(b, none, true));
+  assert.deepEqual(picks.map(p => p.hero), ['Kiriko', 'Ana', 'Widowmaker']);
+});
+
+test('only heroes the player can pick are offered', () => {
+  assert.deepEqual(
+    pickableHeroes(traits, { role: 'Damage', banned: ['Pharah'], taken: ['Sojourn'], never: ['Cassidy'] }),
+    ['Widowmaker']
+  );
+  assert.equal(pickableHeroes(traits, {}).length, Object.keys(traits).length);
+});
+
+const swap = (extra = {}) => swapValue(
+  { gain: 6, secondsOnHero: 0, secondsLeft: 600, matchSeconds: 60, swapsSoFar: 0, playedBefore: false, ...extra }, w);
+
+test('a clear gain early in the match is worth a swap', () => {
+  assert.equal(swap().suggest, true);
+  assert.equal(swap({ gain: 2 }).suggest, false);
+});
+
+test('time on a hero makes leaving it cost more', () => {
+  assert.ok(swap({ secondsOnHero: 480 }).net < swap({ secondsOnHero: 30 }).net - 2);
+});
+
+test('returning to a hero with perks costs less than starting a new one', () => {
+  const s = { secondsOnHero: 480 };
+  assert.ok(swap({ ...s, playedBefore: true }).net > swap(s).net);
+});
+
+test('a swap near the end is worth less', () => {
+  assert.equal(swap({ secondsLeft: 30 }).suggest, false);
+});
+
+test('repeated quick swaps are discouraged and flagged', () => {
+  const s = swap({ swapsSoFar: 4, matchSeconds: 300 });
+  assert.equal(s.suggest, false);
+  assert.equal(s.overSwapping, true);
+  assert.equal(swap({ swapsSoFar: 3, matchSeconds: 900 }).overSwapping, false);
+});
