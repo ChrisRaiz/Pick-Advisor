@@ -30,6 +30,12 @@
         "action-type": "toggle",
         "default": "Ctrl+P",
         "game_ids": [10844]
+      },
+      "pick_advisor_capture": {
+        "title": "Start/Stop Test Pictures",
+        "action-type": "custom",
+        "default": "Ctrl+F9",
+        "game_ids": [10844]
       }
     },
     "externally_connectable": {
@@ -48,6 +54,8 @@
       "desktop": {
         "file": "desktop.html",
         "desktop_only": true,
+        "keep_window_location": true,
+        "disable_hardware_acceleration": true,
         "native_window": true,
         "resizable": true,
         "transparent": true,
@@ -59,6 +67,21 @@
         "min_size": {
           "width": 1212,
           "height": 699
+        }
+      },
+      "notice": {
+        "file": "notice.html",
+        "in_game_only": true,
+        "clickthrough": true,
+        "ignore_keyboard_events": true,
+        "disable_restore_animation": true,
+        "topmost": true,
+        "resizable": false,
+        "transparent": true,
+        "override_on_update": true,
+        "size": {
+          "width": 340,
+          "height": 72
         }
       },
       "in_game": {

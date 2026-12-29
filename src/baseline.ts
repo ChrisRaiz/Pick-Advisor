@@ -4,7 +4,7 @@ import type { Perk } from './perks';
 
 const kAnyRank = 'All Ranks';
 
-// Made by scripts/prepare-data.mjs and shipped with the app
+// Shipped with the app
 interface BaselineFile {
   traits: Record<string, HeroTraits>;
   perks: Record<string, Perk[]>;

@@ -77,8 +77,8 @@ a {
   color: #d5d5d5;
 }
 
-.desktopBottom > #left > button {
-  margin: 24px 57px 0;
+.desktopBottom button,
+.setupActions button {
   padding: 10px 16px;
   font-size: 14px;
   color: #1d1d1d;
@@ -86,19 +86,30 @@ a {
   cursor: pointer;
 }
 
-.desktopBottom > #left > button:hover {
+.desktopBottom button:hover,
+.setupActions button:hover {
   background-color: white;
 }
 
-.desktopBottom > #left > button:focus-visible {
+.desktopBottom button:focus-visible,
+.setupActions button:focus-visible {
   outline: 2px solid white;
   outline-offset: 2px;
 }
 
+.desktopBottom > #left > button {
+  margin: 24px 57px 0;
+}
+
+.desktopBottom > #left > label,
 .desktopBottom > #left > p {
   margin: 12px 57px 0;
   color: #d5d5d5;
   overflow-wrap: anywhere;
+}
+
+.desktopBottom > #left > label {
+  display: block;
 }
 
 .desktopBottom > #middle {
@@ -116,4 +127,161 @@ a {
 #ad {
   display: inline-block;
   margin-right: 10px;
+}
+
+.desktopBottom > #middle > h2,
+.desktopBottom > #middle > p {
+  margin: 0 0 12px;
+  color: #d5d5d5;
+}
+
+.desktopBottom > #middle > button {
+  display: block;
+  margin-bottom: 32px;
+}
+
+#home:not([hidden]) {
+  display: contents;
+}
+
+#setup:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  color: #d5d5d5;
+  background-color: #2b2b2b;
+}
+
+#setup [tabindex="-1"]:focus {
+  outline: none;
+}
+
+.setupBody {
+  flex: 1;
+  overflow-y: auto;
+  padding: 24px 57px;
+}
+
+.setupBody h2 {
+  font-size: 24px;
+}
+
+.setupBody h3 {
+  margin: 24px 0 0;
+  font-size: 18px;
+}
+
+.setupBody p {
+  margin: 8px 0 16px;
+  max-width: 70ch;
+  line-height: 1.4;
+}
+
+.setupBody fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.setupBody legend {
+  margin-bottom: 8px;
+  font-weight: bold;
+}
+
+.setupBasics {
+  display: flex;
+  gap: 48px;
+}
+
+#ranks {
+  display: flex;
+  gap: 16px;
+}
+
+.setupBasics fieldset > label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+.setupBody select,
+#heroes input:not([type="checkbox"]) {
+  padding: 6px 8px;
+  color: white;
+  background-color: #464646;
+  border: 1px solid #8d8d8d;
+}
+
+#ranks label {
+  display: grid;
+  gap: 6px;
+}
+
+.setupBody ::placeholder {
+  color: #b5b5b5;
+}
+
+.setupBody :focus-visible {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+
+#heroes {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 32px;
+}
+
+#heroes legend {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+
+#heroes legend span {
+  width: 70px;
+  font-weight: normal;
+}
+
+#heroes legend span:first-of-type {
+  margin-left: auto;
+}
+
+#heroes div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+}
+
+#heroes label {
+  flex: 1;
+  cursor: pointer;
+}
+
+#heroes input:not([type="checkbox"]) {
+  box-sizing: border-box;
+  width: 70px;
+}
+
+.setupActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 57px;
+  border-top: 1px solid #5c5c5c;
+}
+
+.setupActions #skipSetup {
+  color: #d5d5d5;
+  background-color: #464646;
+}
+
+.setupActions #skipSetup:hover {
+  background-color: #5c5c5c;
+}
+
+#setupError {
+  margin: 0;
+  color: #ffb0a8;
 }

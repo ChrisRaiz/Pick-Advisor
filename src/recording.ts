@@ -3,6 +3,9 @@ import { mapName } from './maps';
 
 const kNameFields = ['player_name', 'attacker', 'victim', 'supporter', 'revived'];
 
+// The player list and the kill feed may write the same name differently
+const nameKey = (name: string) => name.split('#')[0].toLowerCase();
+
 // The value of the last entry with this name
 const latest = (match: MatchRecord, name: string) =>
   match.entries.filter(e => e.name === name).pop()?.value;
@@ -15,7 +18,7 @@ export function recordingFile(matches: MatchRecord[]) {
 
   for (const { entries } of matches) for (const { value } of entries) {
     if (value?.is_local && value.player_name) {
-      labels.set(value.player_name, 'Me');
+      labels.set(nameKey(value.player_name), 'Me');
     }
   }
 
@@ -28,10 +31,12 @@ export function recordingFile(matches: MatchRecord[]) {
     if (!kNameFields.includes(key) || !value) {
       return value;
     }
-    if (!labels.has(value)) {
-      labels.set(value, `Player ${++others}`);
+    const name = nameKey(value);
+
+    if (!labels.has(name)) {
+      labels.set(name, `Player ${++others}`);
     }
-    return labels.get(value);
+    return labels.get(name);
   };
 
   const newest = Math.max(...matches.map(m => m.startedAt));

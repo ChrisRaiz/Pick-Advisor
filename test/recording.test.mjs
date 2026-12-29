@@ -28,6 +28,14 @@ test('player names are replaced, and the same player keeps the same label', () =
   assert.equal(rival.player_name, 'Player 1');
 });
 
+test('a name written differently in the player list and kill feed is one player', () => {
+  const { content } = recordingFile([match(1, [
+    entry('roster_0', { player_name: 'CHOSEN', is_local: true }),
+    entry('kill_feed', { attacker: 'Chosen', victim: 'chosen#1234' })
+  ])]);
+  assert.deepEqual(JSON.parse(content).matches[0].entries[1].value, { attacker: 'Me', victim: 'Me' });
+});
+
 test('the file is named after the newest match', () => {
   assert.equal(recordingFile([match(5, []), played]).name, 'matches-2026-12-28T19-30-00.json');
 });

@@ -1,0 +1,61 @@
+const plain = (text: string) =>
+  text.normalize('NFD').replace(/[^a-z0-9]/gi, '').toUpperCase();
+
+// The fewest wrong letters between the name and any part of the text
+function wrongLetters(name: string, text: string): number {
+  let row = new Array(text.length + 1).fill(0);
+
+  for (let i = 1; i <= name.length; i++) {
+    const next = [i];
+
+    for (let j = 1; j <= text.length; j++) {
+      next[j] = Math.min(
+        row[j] + 1,
+        next[j - 1] + 1,
+        row[j - 1] + (name[i - 1] === text[j - 1] ? 0 : 1)
+      );
+    }
+
+    row = next;
+  }
+
+  return Math.min(...row);
+}
+
+// Finds which of the names a piece of screen text shows. One wrong letter in four is
+// forgiven, so names of three letters have to be exact.
+export function closestName(text: string, names: string[]): string | undefined {
+  const lines = text.split('\n').map(plain);
+  let best: string | undefined;
+  let bestScore = 0;
+
+  for (const name of names) {
+    const letters = plain(name);
+    const wrong = Math.min(...lines.map(line => wrongLetters(letters, line)));
+    const score = letters.length - wrong * 2;
+
+    if (wrong <= Math.floor(letters.length / 4) && score > bestScore) {
+      best = name;
+      bestScore = score;
+    }
+  }
+
+  return best;
+}
+
+// The bans once every slot shows a hero or is empty, otherwise null. An empty slot shows a symbol
+// that reads as one or two letters, and every hero name is longer than that.
+export function bansFrom(found: (string | undefined)[], texts: string[]): string[] | null {
+  const bans = found.filter(name => name);
+
+  return bans.length && found.every((name, i) => name || plain(texts[i]).length < 3) ? bans : null;
+}
+
+export type Score = [ours: number, theirs: number];
+
+// A misread digit usually contradicts the result the game reported
+export function scoreFits([ours, theirs]: Score, outcome: string): boolean {
+  return outcome === 'victory' ? ours > theirs
+    : outcome === 'defeat' ? ours < theirs
+    : ours === theirs;
+}

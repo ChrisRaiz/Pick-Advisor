@@ -12,7 +12,9 @@ export interface MatchRecord {
   entries: LogEntry[];
 }
 
-const kOutcomes = ['match_outcome', 'round_outcome'];
+const kOutcomes = ['match_outcome', 'round_outcome', 'final_score'];
+// Read from the screen before a match, so they belong to the next match only
+const kBeforeMatch = ['map_options', 'bans'];
 const kIgnoredInfo = ['battle_tag', 'gep_internal'];
 
 const isRoster = (name: string) => name.startsWith('roster_');
@@ -90,6 +92,7 @@ export class MatchRecorder {
     kOutcomes.forEach(name => this._known.delete(name));
     this._match = { startedAt: now, endedAt: null, entries: [] };
     this._known.forEach((value, name) => this.add(name, value, now));
+    kBeforeMatch.forEach(name => this._known.delete(name));
   }
 
   private update(name: string, rawValue: any, now: number) {

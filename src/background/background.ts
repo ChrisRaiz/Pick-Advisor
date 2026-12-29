@@ -2,12 +2,16 @@ import {
   OWGames,
   OWGameListener,
   OWGamesEvents,
+  OWHotkeys,
   OWWindow
 } from '@overwolf/overwolf-api-ts';
 
-import { kWindowNames, kGameClassIds, kGamesFeatures } from "../consts";
+import { kHotkeys, kWindowNames, kGameClassIds, kGamesFeatures } from "../consts";
+import { toggleCapture } from "../capture";
 import { MatchRecorder } from "../match-log";
 import { saveMatch } from "../match-store";
+import { hideNotice, showNotice } from "../notice";
+import { ScreenReader } from "../screen-reader";
 
 import RunningGameInfo = overwolf.games.RunningGameInfo;
 import AppLaunchTriggeredEvent = overwolf.extensions.AppLaunchTriggeredEvent;
@@ -27,6 +31,11 @@ class BackgroundController {
     saveMatch(match).catch(e => console.error('Could not save match:', e));
   });
 
+  private _reader = new ScreenReader(
+    info => this._recorder.info({ screen: info }, Date.now()),
+    showNotice
+  );
+
   private constructor() {
     // Populating the background controller's window dictionary
     this._windows[kWindowNames.desktop] = new OWWindow(kWindowNames.desktop);
@@ -35,7 +44,10 @@ class BackgroundController {
     // Recording runs here because the in-game window can be closed mid-match
     this._gameEvents = new OWGamesEvents(
       {
-        onInfoUpdates: info => this._recorder.info(info, Date.now()),
+        onInfoUpdates: info => {
+          this._recorder.info(info, Date.now());
+          this._reader.info(info);
+        },
         onNewEvents: e => e.events.forEach(
           event => this._recorder.event(event.name, event.data, Date.now())
         )
@@ -48,6 +60,8 @@ class BackgroundController {
       onGameStarted: this.toggleWindows.bind(this),
       onGameEnded: this.toggleWindows.bind(this)
     });
+
+    OWHotkeys.onHotkeyDown(kHotkeys.capture, toggleCapture);
 
     overwolf.extensions.onAppLaunchTriggered.addListener(
       e => this.onAppLaunchTriggered(e)
@@ -68,11 +82,28 @@ class BackgroundController {
   public async run() {
     this._gameListener.start();
 
-    const currWindowName = (await this.isSupportedGameRunning())
-      ? kWindowNames.inGame
-      : kWindowNames.desktop;
+    await this.showWindows();
+  }
 
-    this._windows[currWindowName].restore();
+  // The desktop window stays available during a game, for a second monitor
+  private async showWindows() {
+    const inGame = await this.isSupportedGameRunning();
+
+    if (inGame) {
+      this._windows[kWindowNames.inGame].restore();
+    } else {
+      this._windows[kWindowNames.inGame].close();
+    }
+
+    if (!inGame || await this.hasSecondMonitor()) {
+      this._windows[kWindowNames.desktop].restore();
+    }
+  }
+
+  private hasSecondMonitor(): Promise<boolean> {
+    return new Promise(resolve =>
+      overwolf.utils.getMonitorsList(({ displays }) => resolve(displays.length > 1))
+    );
   }
 
   private async onAppLaunchTriggered(e: AppLaunchTriggeredEvent) {
@@ -82,13 +113,7 @@ class BackgroundController {
       return;
     }
 
-    if (await this.isSupportedGameRunning()) {
-      this._windows[kWindowNames.desktop].close();
-      this._windows[kWindowNames.inGame].restore();
-    } else {
-      this._windows[kWindowNames.desktop].restore();
-      this._windows[kWindowNames.inGame].close();
-    }
+    await this.showWindows();
   }
 
   private toggleWindows(info: RunningGameInfo) {
@@ -98,10 +123,11 @@ class BackgroundController {
 
     if (info.isRunning) {
       this._gameEvents.start();
-      this._windows[kWindowNames.desktop].close();
       this._windows[kWindowNames.inGame].restore();
     } else {
       this._gameEvents.stop();
+      this._reader.stop();
+      hideNotice();
       this._recorder.stop();
       this._windows[kWindowNames.desktop].restore();
       this._windows[kWindowNames.inGame].close();

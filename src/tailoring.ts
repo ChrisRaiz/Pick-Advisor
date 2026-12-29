@@ -3,14 +3,16 @@ import type { Weights } from './weights';
 // One hero a player used in one match
 export interface HeroResult {
   hero: string;
-  map: string;
+  // Left out when unknown, as in career totals
+  map?: string;
   // Such as Escort, left out when unknown
   mode?: string;
   enemies: string[];
   won: boolean;
   // The baseline's win chance for this match, so only what differs from it is learned
   expected: number;
-  // 0 to 1: share of the match on this hero, reduced for old matches and swapped-to heroes
+  // 0 to 1: share of the match on this hero, reduced for old matches and swapped-to heroes.
+  // Career totals hold many matches in one result, so theirs is larger.
   weight: number;
 }
 
@@ -55,7 +57,9 @@ export function buildTailoring(
     if (r.mode) {
       addTo(modeKey(r.hero, r.mode), half / share.mode, i);
     }
-    addTo(mapKey(r.hero, r.map), half / share.map, i);
+    if (r.map) {
+      addTo(mapKey(r.hero, r.map), half / share.map, i);
+    }
     r.enemies.forEach(e => addTo(matchupKey(r.hero, e), weights.matchupHalfTrustMatches, i));
   });
 

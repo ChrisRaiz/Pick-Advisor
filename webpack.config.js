@@ -9,7 +9,8 @@ module.exports = env => ({
     entry: {
         background: './src/background/background.ts',
         desktop: './src/desktop/desktop.ts',
-        in_game: './src/in_game/in_game.ts'
+        in_game: './src/in_game/in_game.ts',
+        notice: './src/notice_window/notice.ts'
     },
     devtool: 'inline-source-map',
     module: {
@@ -31,7 +32,13 @@ module.exports = env => ({
     plugins: [
         new CleanWebpackPlugin,
         new CopyPlugin({
-            patterns: [ { from: "public", to: "./" } ],
+            patterns: [
+                { from: "public", to: "./" },
+                // The text reader and its English data, so that nothing is downloaded
+                { from: "node_modules/tesseract.js/dist/worker.min.js", to: "ocr" },
+                { from: "node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js", to: "ocr" },
+                { from: "node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz", to: "ocr" }
+            ],
         }),
         new HtmlWebpackPlugin({
             template: './src/background/background.html',
@@ -47,6 +54,11 @@ module.exports = env => ({
             template: './src/in_game/in_game.html',
             filename: path.resolve(__dirname, './dist/in_game.html'),
             chunks: ['in_game']
+        }),
+        new HtmlWebpackPlugin({
+            template: './src/notice_window/notice.html',
+            filename: path.resolve(__dirname, './dist/notice.html'),
+            chunks: ['notice']
         }),
         new OverwolfPlugin(env)
     ]

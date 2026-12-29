@@ -2,6 +2,8 @@ import { AppWindow } from "../AppWindow";
 import { kWindowNames } from "../consts";
 import { loadMatches } from "../match-store";
 import { mapOf, recordingFile } from "../recording";
+import { isScreenReadingOn, setScreenReading } from "../screen-settings";
+import { startSetup } from "./setup";
 
 function writeFile(path: string, content: string): Promise<void> {
   return new Promise((resolve, reject) => overwolf.io.writeFileContents(
@@ -29,6 +31,12 @@ async function saveRecording(): Promise<string> {
 
 // The desktop window is the window displayed while game is not running.
 new AppWindow(kWindowNames.desktop);
+startSetup();
+
+const readScreen = document.getElementById('readScreen') as HTMLInputElement;
+
+readScreen.checked = isScreenReadingOn();
+readScreen.addEventListener('change', () => setScreenReading(readScreen.checked));
 
 const status = document.getElementById('saveStatus');
 

@@ -25,6 +25,7 @@
 
   <!-- --------------------------------- Main -------------------------------- -->
   <main>
+    <div id="home">
     <div class="desktopTop">
       <h1>Pick Advisor</h1>
       <p>
@@ -44,9 +45,20 @@
           left out, and nothing is sent anywhere.
         </p>
         <p id="saveStatus" role="status"></p>
+        <label>
+          <input type="checkbox" id="readScreen" />
+          Read the map vote, bans and final score from the game screen
+        </label>
+        <p>
+          Overwolf doesn't report these. While you're in menus and right after a match, the app
+          looks at the game window for them. The pictures are never saved and never leave this PC.
+        </p>
       </div>
       <!-- Launch a game! -->
       <div id="middle">
+        <h2>Your setup</h2>
+        <p id="setupSummary"></p>
+        <button id="editSetup">Set up</button>
         Planned features
         <br /><br />
         1. Map vote recommendations.
@@ -64,6 +76,39 @@
         </div>
       </div>
     </div>
+    </div>
+
+    <form id="setup" novalidate hidden>
+      <div class="setupBody">
+        <h2 id="setupTitle" tabindex="-1">Tell us how you play</h2>
+        <p>
+          Everything here is optional and helps the advice fit you sooner. It's saved only on
+          this PC and isn't sent anywhere.
+        </p>
+        <div class="setupBasics">
+          <fieldset>
+            <legend>What do you mostly play?</legend>
+            <label><input type="radio" name="format" value="5v5" checked /> 5v5 Role Queue</label>
+            <label><input type="radio" name="format" value="6v6" /> 6v6 Open Queue</label>
+          </fieldset>
+          <fieldset>
+            <legend>Your ranks, from the Overview page of your Career Profile</legend>
+            <div id="ranks"></div>
+          </fieldset>
+        </div>
+        <h3>Which heroes do you play?</h3>
+        <p>
+          Tick each one. If you like, add its ranked games and wins for this season from your
+          Career Profile. Early in a season, add last season's numbers to them.
+        </p>
+        <div id="heroes"></div>
+      </div>
+      <div class="setupActions">
+        <button type="submit">Save</button>
+        <button type="button" id="skipSetup">Skip for now</button>
+        <p id="setupError" role="alert"></p>
+      </div>
+    </form>
   </main>
 </body>
 

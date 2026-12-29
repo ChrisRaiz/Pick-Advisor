@@ -17,9 +17,11 @@ export const kGameClassIds = Array.from(kGamesFeatures.keys());
 
 export const kWindowNames = {
   inGame: 'in_game',
-  desktop: 'desktop'
+  desktop: 'desktop',
+  notice: 'notice'
 };
 
 export const kHotkeys = {
-  toggle: 'pick_advisor_showhide'
+  toggle: 'pick_advisor_showhide',
+  capture: 'pick_advisor_capture'
 };

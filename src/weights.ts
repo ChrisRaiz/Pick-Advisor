@@ -8,6 +8,8 @@ export const kWeights = {
   limit: { map: 6, matchups: 8, synergies: 4, tailoring: 15 },
   // Matches at which a player's own results count for half
   halfTrustMatches: 40,
+  // How much a match in career totals counts next to a recorded one (0 to 1)
+  careerTrust: 0.5,
   // How a player's results are divided between general skill, the hero, and the hero in a
   // mode and on a map.
   // These add up to 1, so together they reach half trust at halfTrustMatches.

@@ -134,3 +134,29 @@ test('ignores events outside a match', () => {
   rec.stop();
   assert.equal(saved.length, 0);
 });
+
+test('puts the map vote and bans in the match they belong to only', () => {
+  const { rec, last } = setup();
+  rec.info({ screen: { map_options: ['Ilios', 'Oasis', 'Nepal'], bans: ['Mei'] } }, 0);
+  rec.event('match_start', '', 1000);
+  rec.event('match_end', '', 2000);
+  assert.deepEqual(named(last(), 'map_options')[0].value, ['Ilios', 'Oasis', 'Nepal']);
+  assert.deepEqual(named(last(), 'bans')[0].value, ['Mei']);
+
+  rec.event('match_start', '', 3000);
+  rec.event('match_end', '', 4000);
+  assert.equal(named(last(), 'map_options').length, 0);
+  assert.equal(named(last(), 'bans').length, 0);
+});
+
+test('keeps the final score, even when it is read after the match ends', () => {
+  const { rec, last } = setup();
+  rec.event('match_start', '', 1000);
+  rec.event('match_end', '', 5000);
+  rec.info({ screen: { final_score: [0, 1] } }, 6000);
+  assert.deepEqual(named(last(), 'final_score')[0].value, [0, 1]);
+
+  rec.event('match_start', '', 7000);
+  rec.event('match_end', '', 8000);
+  assert.equal(named(last(), 'final_score').length, 0);
+});
