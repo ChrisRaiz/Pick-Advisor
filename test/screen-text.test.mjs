@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { bansFrom, closestName, scoreFits } from '../src/screen-text.ts';
+import { alignRows, bansFrom, closestName, scoreFits } from '../src/screen-text.ts';
 
 const heroes = ['Ana', 'Anran', 'D.Va', 'Junker Queen', 'Lúcio', 'Mei', 'Ramattra', 'Soldier: 76', 'Zarya'];
 const maps = ['Grímsvötn', 'New Junk City', 'New Queen Street', 'Runasapi', 'Watchpoint: Gibraltar'];
@@ -48,4 +48,10 @@ test('leaves out ban slots that stayed empty', () => {
 test('gives no bans when a name was not readable or none have appeared', () => {
   assert.equal(bansFrom(['Mei', undefined, 'Ana', 'Zarya'], ['', '~~ (@JOREA', '', '']), null);
   assert.equal(bansFrom([undefined, undefined, undefined, undefined], ['So', 'So', 'So', 'So']), null);
+});
+
+test('puts misplaced text back on its evenly spaced row', () => {
+  const rows = alignRows([20, 79.5, 140, 197.5, 264, 316.25], 59.25);
+  rows.forEach((row, i) => assert.ok(Math.abs(row - 20 - i * 59.25) < 2, `row ${i} at ${row}`));
+  assert.deepEqual(alignRows([], 59.25), []);
 });

@@ -22,6 +22,24 @@ function wrongLetters(name: string, text: string): number {
   return Math.min(...row);
 }
 
+// Rows are evenly spaced, so the places most of them agree on correct the ones that are off
+export function alignRows(middles: number[], pitch: number): number[] {
+  const offset = (a: number, b: number) => a - b - Math.round((a - b) / pitch) * pitch;
+  let near: number[] = [];
+
+  middles.forEach(middle => {
+    const agreeing = middles.map(other => offset(other, middle)).filter(by => Math.abs(by) < 4);
+
+    if (agreeing.length > near.length) {
+      near = agreeing.map(by => middle + by);
+    }
+  });
+
+  const start = near.reduce((sum, middle) => sum + middle, 0) / near.length;
+
+  return middles.map(middle => middle - offset(middle, start));
+}
+
 // Finds which of the names a piece of screen text shows. One wrong letter in four is
 // forgiven, so names of three letters have to be exact.
 export function closestName(text: string, names: string[]): string | undefined {
