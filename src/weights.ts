@@ -21,6 +21,8 @@ export const kWeights = {
     rarePoints: 1,
     // Pick rate, in percent
     rareBelow: 4,
+    // How many matches an all-time hour counts for, as experience
+    matchesPerHour: 5,
     // Without setup answers, the penalty waits for this many recorded matches
     minMatches: 20
   },

@@ -251,3 +251,12 @@ test('a map without statistics uses a reduced average of its mode', () => {
   assert.equal(mapPoints({ map: 'Ilios' }), 3);
   assert.equal(mapPoints({ map: 'Brand New', mode: undefined }), 0);
 });
+
+test('all-time hours shrink the new-to-hero penalty but change nothing else', () => {
+  const run = hours => predict(match({ hero: 'Widowmaker' }), { ...context(baseline(), none, true), hours });
+  const [unknown, some, veteran] = [undefined, { Widowmaker: 5 }, { Widowmaker: 1000 }].map(run);
+  const penalty = p => points(p, 'newHero');
+  assert.ok(penalty(unknown) < penalty(some) && penalty(some) < penalty(veteran));
+  assert.ok(penalty(veteran) > -0.1);
+  assert.equal(veteran.margin, unknown.margin, 'old hours say nothing about current results');
+});

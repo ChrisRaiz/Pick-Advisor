@@ -38,6 +38,8 @@ export interface Context {
   traits: Record<string, HeroTraits>;
   weights: Weights;
   newHeroPenalty: boolean;
+  // All-time hours by hero, from hoursNow
+  hours?: Record<string, number>;
 }
 
 export interface Prediction {
@@ -66,22 +68,26 @@ function teamSynergy(b: Baseline, team: string[]) {
   ))));
 }
 
-function newHeroPenalty(hero: string, { baseline, tailoring, traits, weights }: Context) {
+function newHeroPenalty(hero: string, { baseline, tailoring, traits, weights, hours = {} }: Context) {
   const own = traits[hero];
 
   if (!own) {
     return 0;
   }
 
-  const { pointsPerDifficulty, rarePoints, rareBelow } = weights.newHero;
+  const { pointsPerDifficulty, rarePoints, rareBelow, matchesPerHour } = weights.newHero;
   const stats = baseline.heroes[hero];
   const start = own.difficulty * pointsPerDifficulty +
     (stats && stats.pick < rareBelow ? rarePoints : 0);
-  const readiness = Object.entries(tailoring.experience).map(([played, matches]) =>
-    traits[played]
-      ? similarity(own, traits[played]) * matches / (matches + weights.halfTrustMatches)
-      : 0
-  );
+  const played = Object.keys({ ...tailoring.experience, ...hours });
+  const readiness = played.map(other => {
+    // The hours may include the matches, so they aren't added together
+    const matches = Math.max(tailoring.experience[other] || 0, (hours[other] || 0) * matchesPerHour);
+
+    return traits[other]
+      ? similarity(own, traits[other]) * matches / (matches + weights.halfTrustMatches)
+      : 0;
+  });
 
   return -start * (1 - Math.max(0, ...readiness));
 }

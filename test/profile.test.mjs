@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { kWeights as w } from '../src/weights.ts';
 import { buildTailoring, mapKey } from '../src/tailoring.ts';
-import { careerError, careerResults, parseProfile } from '../src/profile.ts';
+import { careerError, careerResults, parseProfile, sameCareer, withImport } from '../src/profile.ts';
 
 const baseline = { heroes: { Ana: { win: 50, pick: 5 }, Kiriko: { win: 54, pick: 5 } } };
 const tailor = career => buildTailoring(careerResults(career, baseline, w), w);
@@ -53,4 +53,48 @@ test('missing or damaged saved answers count as not set up', () => {
   assert.deepEqual(parseProfile(JSON.stringify(saved)), saved);
   const { ranks, ...older } = saved;
   assert.deepEqual(parseProfile(JSON.stringify(older)).ranks, {}, 'answers saved before ranks by role');
+});
+
+test('imported stats replace those heroes only and keep the other answers', () => {
+  const saved = {
+    format: '6v6', ranks: { Damage: 'Gold' }, heroes: ['Ana', 'Mei'],
+    career: { Ana: { games: 5, wins: 1 }, Mei: { games: 9, wins: 4 } }, savedAt: 1
+  };
+  const imported = { Ana: { games: 20, wins: 12 }, Echo: { games: 3, wins: 2 } };
+  assert.deepEqual(withImport(saved, imported), {
+    ...saved, heroes: ['Ana', 'Mei', 'Echo'], career: { ...imported, Mei: { games: 9, wins: 4 } }
+  });
+  assert.deepEqual(withImport(null, imported).heroes, ['Ana', 'Echo']);
+});
+
+test('heroes without stats are saved as zero, but never replace numbers or count as played', () => {
+  const saved = {
+    format: '5v5', ranks: {}, heroes: ['Mei'], career: { Mei: { games: 9, wins: 4 } }, savedAt: 1
+  };
+  const profile = withImport(saved, { Ana: { games: 20, wins: 12 } }, ['Mei', 'Echo']);
+  assert.deepEqual(profile.career, {
+    Ana: { games: 20, wins: 12 }, Mei: { games: 9, wins: 4 }, Echo: { games: 0, wins: 0 }
+  });
+  assert.deepEqual(profile.heroes, ['Mei', 'Ana']);
+  // Importing again after playing Echo only changes the numbers
+  assert.deepEqual(withImport(profile, { Echo: { games: 2, wins: 1 } }).career.Echo, { games: 2, wins: 1 });
+});
+
+test('a hero with zero games teaches nothing', () => {
+  assert.deepEqual(careerResults({ Ana: { games: 0, wins: 0 } }, baseline, w), []);
+});
+
+test('totals are the same whatever order the heroes are in', () => {
+  const [Ana, Mei] = [{ games: 5, wins: 1 }, { games: 0, wins: 0 }];
+  assert.equal(sameCareer({ Ana, Mei }, { Mei, Ana }), true);
+  assert.equal(sameCareer({ Ana }, { Ana, Mei }), false);
+  assert.equal(sameCareer({ Ana }, { Ana: { games: 6, wins: 1 } }), false);
+});
+
+test('all-time hours are replaced by an import that read them, and kept otherwise', () => {
+  const first = withImport(null, {}, [], { Ana: 1045 });
+  assert.deepEqual(first.hours, { Ana: 1045 });
+  assert.deepEqual(first.heroes, [], 'old hours do not mean they still play the hero');
+  assert.deepEqual(withImport(first, {}, [], {}).hours, { Ana: 1045 });
+  assert.deepEqual(withImport(first, {}, [], { Mei: 3 }).hours, { Mei: 3 });
 });
