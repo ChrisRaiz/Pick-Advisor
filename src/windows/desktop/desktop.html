@@ -3,215 +3,26 @@
 
 <head>
   <meta charset="UTF-8" />
-  <link rel="stylesheet" href="../../css/general.css" />
-  <link rel="stylesheet" href="../../css/header.css" />
-  <link rel="stylesheet" href="../../css/desktop.css" />
-  <link rel="stylesheet" href="../../css/modal.css" />
-  <title>Pick Advisor - Desktop</title>
+  <title>Pick Advisor</title>
 </head>
 
-<body class="desktop">
-  <!-- -------------------------------- Header ------------------------------- -->
-
-  <header id="header" class="app-header">
-    <img src="../../img/header_icon.svg" />
-    <h1>Pick Advisor</h1>
-    <div class="window-controls-group">
-      <button id="minimizeButton" class="window-control window-control-minimize" />
-      <button id="maximizeButton" class="window-control window-control-maximize" />
-      <button id="closeButton" class="window-control window-control-close" />
+<body class="flex flex-col bg-page font-sans text-text">
+  <header id="header" class="flex h-9 shrink-0 items-center gap-1 bg-black/40 select-none">
+    <img src="img/header_icon.svg" alt="" class="ml-2" />
+    <p class="display text-lg text-text">Pick Advisor</p>
+    <div class="ml-auto flex h-full">
+      <button id="minimizeButton" type="button" aria-label="Minimize" class="grid w-11 place-items-center text-muted hover:bg-raised hover:text-text focus-visible:-outline-offset-2">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 6h10" stroke="currentColor" stroke-width="1.5" /></svg>
+      </button>
+      <button id="maximizeButton" type="button" aria-label="Maximize or restore" class="grid w-11 place-items-center text-muted hover:bg-raised hover:text-text focus-visible:-outline-offset-2">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 1.5h9v9h-9z" fill="none" stroke="currentColor" stroke-width="1.5" /></svg>
+      </button>
+      <button id="closeButton" type="button" aria-label="Close" class="grid w-11 place-items-center text-muted hover:bg-[#c21913] hover:text-text focus-visible:-outline-offset-2">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" /></svg>
+      </button>
     </div>
   </header>
-
-  <!-- --------------------------------- Main -------------------------------- -->
-  <main>
-    <div id="home">
-    <div class="desktopTop">
-      <h1>Pick Advisor</h1>
-      <p>
-        Map vote, ban and hero pick recommendations for Overwatch.
-      </p>
-      <div id="version"></div>
-    </div>
-    <div class="desktopBottom">
-      <!-- Launch a game! -->
-      <div id="left">
-        <h1>
-          Launch Overwatch and the in-game window will open automatically!
-        </h1>
-        <button id="saveRecording">Save recording</button>
-        <p>
-          Saves your recorded matches as a file in your Documents folder. Player names are
-          left out, and nothing is sent anywhere.
-        </p>
-        <p id="saveStatus" role="status"></p>
-        <label>
-          <input type="checkbox" id="readScreen" />
-          Read the map vote, bans and final score from the game screen
-        </label>
-        <p>
-          Overwolf doesn't report these. While you're in menus and right after a match, the app
-          looks at the game window for them. The pictures are never saved and never leave this PC.
-        </p>
-      </div>
-      <!-- Launch a game! -->
-      <div id="middle">
-        <h2>Your setup</h2>
-        <p id="setupSummary"></p>
-        <button id="editSetup">Set up</button>
-        <button id="openImport">Import my stats</button>
-        <button id="openStats">View my stats</button>
-        <button id="deleteSetup">Delete my stats</button>
-        <div id="confirmDelete" hidden>
-          <p id="deleteText" tabindex="-1">
-            Delete your setup answers, ranks and all typed or imported stats? This can't be undone.
-            Recorded matches are kept.
-          </p>
-          <button id="deleteYes">Yes, delete</button>
-          <button id="deleteNo">Keep them</button>
-        </div>
-        <br />
-        Planned features
-        <br /><br />
-        1. Map vote recommendations.
-        <br /><br />
-        2. Hero ban recommendations.
-        <br /><br />
-        3. Hero pick, counter and swap recommendations.
-      </div>
-      <!-- picture -->
-      <div id="right">
-        <div style="text-align: center">
-          <div style="display: inline-block">
-            <img src="../../img/cool_wolf.png" />
-          </div>
-        </div>
-      </div>
-    </div>
-    </div>
-
-    <section id="stats" class="app" aria-label="Your stats" hidden></section>
-
-    <section id="import" aria-labelledby="importTitle" hidden>
-      <div id="live" hidden>
-        <div>
-          <h2 id="liveTitle" role="status"></h2>
-          <p id="liveText"></p>
-          <p id="liveScreen"></p>
-          <ul id="liveChecks"></ul>
-        </div>
-        <div>
-          <h3>Read so far</h3>
-          <p id="liveEmpty">Each hero shows up here once their number is read.</p>
-          <table id="liveNumbers"></table>
-        </div>
-      </div>
-      <div class="importBody" id="importIntro">
-        <div>
-          <h2 id="importTitle" tabindex="-1">Import your career stats</h2>
-          <p>Open a few pages in Overwatch, and the app reads the numbers for you.</p>
-          <dl>
-            <dt>What it reads</dt>
-            <dd>
-              Your ranked wins and win rate on each hero, this season and last season. If you like, also
-              your rank in each season, your all-time hours on each hero, and your exact games and averages from each hero's
-              Statistics page.
-            </dd>
-            <dt>Why</dt>
-            <dd>So the advice fits you before the app has seen many of your matches.</dd>
-            <dt>Where it goes</dt>
-            <dd>
-              It stays on this PC, and nothing is sent anywhere. Pictures of the page are never
-              saved as files and are dropped once read.
-            </dd>
-            <dt>Who does the clicking</dt>
-            <dd>You do. The app never controls the game, and you can stop at any time.</dd>
-          </dl>
-          <fieldset id="askRanks">
-            <legend>Have you been ranked in three or more seasons?</legend>
-            <label><input type="radio" name="wantsRanks" value="yes" /> Yes, read my rank in each season too</label>
-            <label><input type="radio" name="wantsRanks" value="no" /> No, skip that</label>
-            <p>It takes one more menu choice for each older season, and draws your rank through the seasons.</p>
-            <p id="askError" role="alert"></p>
-          </fieldset>
-        </div>
-        <ol>
-          <li>
-            <svg viewBox="0 0 240 135" aria-hidden="true"><rect x="0" y="0" width="240" height="135" fill="#46537a"/><rect x="0" y="0" width="240" height="10" fill="#151c30"/><rect x="10" y="26" width="80" height="20" fill="#5f6e9b"/><rect x="10" y="104" width="145" height="18" fill="#5f6e9b"/><rect x="221" y="0" width="12" height="11" rx="2" fill="#ffaa2b" fill-opacity=".3" stroke="#ffaa2b" stroke-width="2"/></svg>
-            <strong>1. Open your Career Profile</strong>
-            <span>From the main menu.</span>
-          </li>
-          <li>
-            <svg viewBox="0 0 240 135" aria-hidden="true"><rect x="0" y="0" width="240" height="135" fill="#46537a"/><rect x="0" y="0" width="240" height="10" fill="#151c30"/><rect x="6" y="20" width="228" height="15" fill="#1b243d"/><rect x="6" y="48" width="61" height="73" fill="#5f6e9b"/><rect x="72" y="55" width="80" height="28" fill="#5f6e9b"/><rect x="72" y="86" width="80" height="28" fill="#5f6e9b"/><rect x="159" y="55" width="73" height="8" fill="#1b243d"/><rect x="159" y="66" width="73" height="8" fill="#1b243d"/><rect x="159" y="77" width="73" height="8" fill="#1b243d"/><rect x="159" y="88" width="73" height="8" fill="#1b243d"/><rect x="159" y="99" width="73" height="8" fill="#1b243d"/><rect x="159" y="110" width="73" height="8" fill="#1b243d"/><rect x="195" y="47" width="39" height="7" rx="2" fill="#ffaa2b" fill-opacity=".3" stroke="#ffaa2b" stroke-width="2"/></svg>
-            <strong>2. Show two lists</strong>
-            <span>Games Won and Win Percentage. Each hero gets a tick, and you can stop at the first zero.</span>
-          </li>
-          <li>
-            <svg viewBox="0 0 240 135" aria-hidden="true"><rect x="0" y="0" width="240" height="135" fill="#46537a"/><rect x="0" y="0" width="240" height="10" fill="#151c30"/><rect x="6" y="20" width="228" height="15" fill="#1b243d"/><rect x="6" y="48" width="61" height="73" fill="#5f6e9b"/><rect x="72" y="55" width="80" height="28" fill="#5f6e9b"/><rect x="72" y="86" width="80" height="28" fill="#5f6e9b"/><rect x="159" y="55" width="73" height="8" fill="#1b243d"/><rect x="159" y="66" width="73" height="8" fill="#1b243d"/><rect x="159" y="77" width="73" height="8" fill="#1b243d"/><rect x="159" y="88" width="73" height="8" fill="#1b243d"/><rect x="159" y="99" width="73" height="8" fill="#1b243d"/><rect x="159" y="110" width="73" height="8" fill="#1b243d"/><rect x="110" y="40" width="39" height="7" rx="2" fill="#ffaa2b" fill-opacity=".3" stroke="#ffaa2b" stroke-width="2"/></svg>
-            <strong>3. Do the same for last season</strong>
-            <span>Then, if you like, Time Played for All Modes, and the Statistics page of each hero.</span>
-          </li>
-          <li>
-            <svg viewBox="0 0 240 135" aria-hidden="true"><rect x="0" y="0" width="240" height="135" fill="#151c30"/><rect x="20" y="24" width="95" height="10" fill="#28324f"/><rect x="135" y="24" width="34" height="10" fill="#4a5a85"/><rect x="180" y="24" width="34" height="10" fill="#4a5a85"/><rect x="20" y="43" width="95" height="10" fill="#28324f"/><rect x="135" y="43" width="34" height="10" fill="#4a5a85"/><rect x="180" y="43" width="34" height="10" fill="#4a5a85"/><rect x="20" y="62" width="95" height="10" fill="#28324f"/><rect x="135" y="62" width="34" height="10" fill="#4a5a85"/><rect x="180" y="62" width="34" height="10" fill="#4a5a85"/><rect x="20" y="81" width="95" height="10" fill="#28324f"/><rect x="135" y="81" width="34" height="10" fill="#4a5a85"/><rect x="180" y="81" width="34" height="10" fill="#4a5a85"/><rect x="20" y="100" width="95" height="10" fill="#28324f"/><rect x="135" y="100" width="34" height="10" fill="#4a5a85"/><rect x="180" y="100" width="34" height="10" fill="#4a5a85"/></svg>
-            <strong>4. Check the numbers</strong>
-            <span>Nothing is used until you save.</span>
-          </li>
-        </ol>
-      </div>
-      <div class="setupActions">
-        <button type="button" id="startImport">Start import</button>
-        <button type="button" id="typeInstead">Type them instead</button>
-        <button type="button" id="closeImport">Not now</button>
-      </div>
-    </section>
-
-    <form id="setup" novalidate hidden>
-      <div class="setupBody">
-        <h2 id="setupTitle" tabindex="-1">Tell us how you play</h2>
-        <p id="importNote" hidden></p>
-        <details id="statsCheck" hidden>
-          <summary>Averages per 10 minutes from your hero pages</summary>
-          <p>Saved with your stats, but not used for advice until recorded matches show that they help.</p>
-          <table id="statsTable"></table>
-        </details>
-        <fieldset id="rankCheck" hidden>
-          <legend>Your rank through the seasons</legend>
-          <div id="emblems"></div>
-          <p id="emblemHelp">
-            The app can't tell these emblems apart by name yet. Name each one once, and every rank with it is
-            filled in. Ranks without a name aren't saved.
-          </p>
-          <table id="rankTable"></table>
-        </fieldset>
-        <p>
-          Everything here is optional and helps the advice fit you sooner. It's saved only on
-          this PC and isn't sent anywhere.
-        </p>
-        <div class="setupBasics">
-          <fieldset>
-            <legend>What do you mostly play?</legend>
-            <label><input type="radio" name="format" value="5v5" checked /> 5v5 Role Queue</label>
-            <label><input type="radio" name="format" value="6v6" /> 6v6 Open Queue</label>
-          </fieldset>
-          <fieldset>
-            <legend>Your ranks, from the Overview page of your Career Profile</legend>
-            <div id="ranks"></div>
-          </fieldset>
-        </div>
-        <h3>Which heroes do you play?</h3>
-        <p id="heroesHelp">
-          Tick each one. If you like, add its ranked games and wins for this season from your
-          Career Profile. Early in a season, add last season's numbers to them.
-        </p>
-        <div id="heroes"></div>
-      </div>
-      <div class="setupActions">
-        <button type="submit">Save</button>
-        <button type="button" id="skipSetup">Skip for now</button>
-        <p id="setupError" role="alert"></p>
-      </div>
-    </form>
-  </main>
+  <div id="app" class="min-h-0 flex-1"></div>
 </body>
 
 </html>

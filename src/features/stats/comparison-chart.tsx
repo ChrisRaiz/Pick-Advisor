@@ -1,9 +1,8 @@
-import { Bar, BarChart, Cell, LabelList, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { ChartTip } from '../../components/chart-tip';
+import { animate, stagger } from 'animejs';
 import { DataTable } from '../../components/data-table';
+import { useAnimation } from '../../lib/animate';
 import type { Comparison } from './compare';
 
-const kRowHeight = 44;
 // One extreme stat would make the others unreadable
 const kLongest = 100;
 const kShortest = 25;
@@ -11,36 +10,42 @@ const kShortest = 25;
 const number = (value: number) => value.toLocaleString('en-US', { maximumFractionDigits: value < 100 ? 1 : 0 });
 const signed = (value: number) => `${value > 0 ? '+' : ''}${value}%`;
 
+// Bars to the right of the middle are better than other players, and to the left worse
 export function ComparisonChart({ rows, others }: { rows: Comparison[], others: string }) {
-  const shown = rows.map(row => ({ ...row, length: Math.max(-kLongest, Math.min(kLongest, row.better)) }));
-  // Room for the label past the longest bar
-  const limit = Math.max(kShortest, ...shown.map(({ length }) => Math.abs(length))) * 1.25;
+  const limit = Math.max(kShortest, ...rows.map(({ better }) => Math.min(kLongest, Math.abs(better))));
+  const root = useAnimation<HTMLUListElement>(() => {
+    animate('.bar', { scaleX: [0, 1], duration: 800, delay: stagger(70), ease: 'outExpo' });
+  }, [rows]);
 
   return (
     <div>
-      <div className="flex justify-between pl-[150px] text-xs text-muted" aria-hidden="true">
-        <span>← Worse</span><span>Better →</span>
+      <div className="mb-1 grid grid-cols-[190px_1fr_72px] gap-4 text-[13px] text-muted" aria-hidden="true">
+        <span /><span className="flex justify-between"><span>← Worse</span><span>Better →</span></span>
       </div>
-      <ResponsiveContainer width="100%" height={rows.length * kRowHeight + 8}>
-        <BarChart data={shown} layout="vertical" margin={{ top: 4, right: 0, bottom: 4, left: 0 }}>
-          <XAxis type="number" domain={[-limit, limit]} hide />
-          <YAxis type="category" dataKey="name" width={150} tick={{ fill: 'var(--color-text)', fontSize: 13 }} tickLine={false} axisLine={false} interval={0} />
-          <Tooltip
-            cursor={{ fill: 'var(--color-raised)', stroke: 'none' }}
-            content={({ active, payload }) => active && payload?.[0] && (
-              <ChartTip title={payload[0].payload.name} rows={[
-                { value: number(payload[0].payload.yours), name: 'you, per 10 minutes' },
-                { value: number(payload[0].payload.typical), name: others }
-              ]} />
-            )}
-          />
-          <ReferenceLine x={0} stroke="var(--color-muted)" />
-          <Bar dataKey="length" barSize={16} minPointSize={2} radius={[0, 4, 4, 0]} animationDuration={400}>
-            {shown.map(({ name, better }) => <Cell key={name} fill={better < 0 ? 'var(--color-damage)' : 'var(--color-tank)'} />)}
-            <LabelList dataKey="better" position="right" formatter={value => signed(Number(value))} fill="var(--color-text)" fontSize={13} />
-          </Bar>
-        </BarChart>
-      </ResponsiveContainer>
+      <ul ref={root}>
+        {rows.map(({ name, yours, typical, better }) => {
+          const width = `${Math.min(kLongest, Math.abs(better)) / limit * 50}%`;
+
+          return (
+            <li key={name} className="grid h-16 grid-cols-[190px_1fr_72px] items-center gap-4 hover:bg-raised/60">
+              <span>
+                <span className="block text-[15px] font-semibold text-text">{name}</span>
+                <span className="text-[13px] text-muted tabular-nums">{number(yours)}, others {number(typical)}</span>
+              </span>
+              <span className="relative h-full" aria-hidden="true">
+                <span className="absolute inset-x-0 top-1/2 h-px bg-line" />
+                <span
+                  className={`bar absolute top-1/2 h-4 -translate-y-1/2 -skew-x-[24deg] ${better < 0 ? 'right-1/2 origin-right bg-bad' : 'left-1/2 origin-left bg-good'}`}
+                  style={{ width, minWidth: 2 }}
+                />
+                <span className="absolute inset-y-0 left-1/2 border-l border-muted" />
+              </span>
+              <span className="display text-right text-2xl text-text tabular-nums">{signed(better)}</span>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-2 text-[13px] text-muted">The others are {others}. Every number is per 10 minutes.</p>
     </div>
   );
 }

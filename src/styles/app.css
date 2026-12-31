@@ -1,40 +1,139 @@
-@layer theme, base, utilities;
-@import "tailwindcss/theme.css" layer(theme);
-/* The older pages' global rules would win otherwise. Drop "important" once they are moved over. */
-@import "tailwindcss/utilities.css" layer(utilities) important source("..");
+@import "tailwindcss" source("..");
+
+@font-face {
+  font-family: "Barlow";
+  font-weight: 400;
+  src: url("@fontsource/barlow/files/barlow-latin-400-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow";
+  font-weight: 600;
+  src: url("@fontsource/barlow/files/barlow-latin-600-normal.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Barlow Condensed";
+  font-weight: 800;
+  font-style: italic;
+  src: url("@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2") format("woff2");
+}
 
 @theme {
-  --font-sans: "Roboto", sans-serif;
+  --font-sans: "Barlow", sans-serif;
+  --font-display: "Barlow Condensed", "Barlow", sans-serif;
   --color-*: initial;
-  --color-page: #0d111c;
-  --color-panel: #151c30;
-  --color-raised: #1e2740;
-  --color-line: #28324f;
-  --color-text: #eef2fb;
-  --color-muted: #a9b8d6;
+  --color-black: #000;
+  --color-page: #0a0d1b;
+  --color-panel: #13172c;
+  --color-raised: #1d2342;
+  --color-line: #2c3359;
+  --color-text: #f3f5ff;
+  --color-muted: #aab3d4;
   --color-accent: #ffaa2b;
   --color-accent-soft: #ffc46b;
-  --color-on-accent: #0d111c;
+  --color-on-accent: #160d02;
+  --color-good: #3ddc9f;
+  --color-bad: #ff8573;
   /* Checked together for colour blindness on the panel colour */
   --color-tank: #338ced;
   --color-damage: #e76624;
   --color-support: #00a888;
+  /* The colour of the player's rank, which lights the whole window. Set in desktop-app.tsx. */
+  --color-tier: var(--tier, #7f8bb8);
 }
 
 @layer base {
-  .app {
+  :root {
     color-scheme: dark;
   }
 
-  .app,
-  .app * {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    border: 0 solid var(--color-line);
+  html,
+  body {
+    height: 100%;
+    overflow: hidden;
   }
 
-  .app table {
-    border-collapse: collapse;
+  button,
+  select,
+  summary,
+  label:has(input) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: 2px;
+  }
+
+  h1:focus {
+    outline: none;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--color-line);
+    border: 3px solid transparent;
+    background-clip: padding-box;
+    border-radius: 99px;
+  }
+}
+
+/* The light is drawn once and never moves, since this window has no graphics card to help */
+@utility lit-page {
+  background:
+    radial-gradient(1100px 620px at 78% -12%, color-mix(in srgb, var(--color-tier) 26%, transparent), transparent 70%),
+    radial-gradient(700px 520px at 0% 100%, color-mix(in srgb, var(--color-accent) 9%, transparent), transparent 70%),
+    var(--color-page);
+}
+
+@utility display {
+  font-family: var(--font-display);
+  font-style: italic;
+  font-weight: 800;
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+
+/* Panels with two corners cut off. An outline outside of one would be cut off as well. */
+@utility cut {
+  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
+}
+
+@utility cut-small {
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
+
+  &:focus-visible {
+    outline-offset: -4px;
+  }
+}
+
+/* Rays of light from the gem of the rank */
+@utility burst {
+  background:
+    radial-gradient(circle at calc(100% - 202px) 50%, color-mix(in srgb, var(--rank) 62%, transparent), transparent 430px),
+    repeating-conic-gradient(from 4deg at calc(100% - 202px) 50%, color-mix(in srgb, var(--rank) 20%, transparent) 0 5deg, transparent 5deg 15deg),
+    linear-gradient(90deg, color-mix(in srgb, var(--rank) 14%, var(--color-page)), color-mix(in srgb, var(--rank) 34%, var(--color-page)));
+}
+
+@utility outlined {
+  color: transparent;
+  -webkit-text-stroke: 1.5px color-mix(in srgb, var(--color-text) 26%, transparent);
+}
+
+@utility field {
+  height: 36px;
+  padding: 0 10px;
+  color: var(--color-text);
+  background: var(--color-raised);
+  border: 1px solid var(--color-line);
+  border-radius: 4px;
+
+  &:hover {
+    border-color: var(--color-muted);
   }
 }

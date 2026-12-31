@@ -1,19 +1,19 @@
-import { Card } from '../../components/card';
+import { Card, Note } from '../../components/card';
+import { CountUp } from '../../components/count-up';
 import { DataTable } from '../../components/data-table';
+import { PageTitle } from '../../components/page-title';
+import type { Stats } from './load-stats';
+import { MatchList } from './match-list';
 import { groupMatches, timeOfDay } from './match-stats';
 import type { MatchStats } from './match-stats';
-import type { Stats } from './load-stats';
 import { WinRateChart, WinRateTable } from './win-rate-chart';
 
 // Smaller groups are mostly chance
 const kFewestInGroup = 5;
 const kShownMatches = 10;
-const kResults: Record<string, string> = { victory: 'Won', defeat: 'Lost', draw: 'Draw' };
 const kTimes: Record<string, string> = {
   Morning: 'Morning, 5 to 12', Afternoon: 'Afternoon, 12 to 17', Evening: 'Evening, 17 to 22', Night: 'Night, 22 to 5'
 };
-
-const per10 = (value: number, minutes: number) => Math.round(value / minutes * 10).toLocaleString('en-US');
 
 // Shown once two groups can be compared
 function Groups({ title, what, plural, matches, keyOf }: {
@@ -29,9 +29,9 @@ function Groups({ title, what, plural, matches, keyOf }: {
       table={isReady && <WinRateTable rows={rows} what={what} />}
     >
       {isReady ? <WinRateChart rows={rows} /> : (
-        <p className="text-sm leading-relaxed text-muted">
+        <Note>
           Shows once two {plural} have {kFewestInGroup} matches each. {matches.length} ranked {matches.length === 1 ? 'match is' : 'matches are'} recorded so far.
-        </p>
+        </Note>
       )}
     </Card>
   );
@@ -46,43 +46,42 @@ function Damage({ matches }: { matches: MatchStats[] }) {
     <Card title="Damage by time of day" className="col-span-6" note={groups.length > 1 ? `Per 10 minutes, in matches played mostly as ${hero.name}.` : undefined}>
       {groups.length > 1
         ? <DataTable head={['Time', 'Damage', 'Matches']} rows={groups.map(group => [kTimes[group.name], group.damage.toLocaleString('en-US'), group.matches])} />
-        : (
-          <p className="text-sm leading-relaxed text-muted">
-            Shows once your most played hero has {kFewestInGroup} matches at two times of the day.
-          </p>
-        )}
+        : <Note>Shows once your most played hero has {kFewestInGroup} matches at two times of the day.</Note>}
     </Card>
   );
 }
 
 export function Matches({ matches }: Stats) {
-  if (!matches.length) {
-    return (
-      <Card title="No ranked matches recorded yet">
-        <p className="max-w-[65ch] text-sm leading-relaxed text-muted">
-          Keep Pick Advisor open while you play. Every ranked match is recorded on this PC and shows here.
-        </p>
-      </Card>
-    );
-  }
+  const count = (result: string) => matches.filter(match => match.result === result).length;
 
   return (
-    <div className="grid grid-cols-12 items-start gap-4">
-      <Card title="Latest matches" className="col-span-12" note="Eliminations, deaths and assists are for the whole match, and damage is per 10 minutes.">
-        <DataTable
-          textColumns={4}
-          head={['Map', 'Played', 'Heroes', 'Result', 'Elims', 'Deaths', 'Assists', 'Damage']}
-          rows={matches.slice(-kShownMatches).reverse().map(match => [
-            match.map || 'Unknown map',
-            new Date(match.startedAt).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }),
-            match.heroes.join(', '), kResults[match.result], match.kills, match.deaths, match.assists, per10(match.damage, match.minutes)
-          ])}
-        />
-      </Card>
-      <Groups title="Win rate by mode" what="Mode" plural="modes" matches={matches} keyOf={match => match.mode} />
-      <Groups title="Win rate by map" what="Map" plural="maps" matches={matches} keyOf={match => match.map} />
-      <Groups title="Win rate by time of day" what="Time" plural="times of day" matches={matches} keyOf={match => kTimes[timeOfDay(match)]} />
-      <Damage matches={matches} />
+    <div className="flex flex-col gap-6">
+      <div className="flex items-end justify-between gap-6">
+        <PageTitle note="Every ranked match you play with Pick Advisor open is recorded on this PC and shows here.">Matches</PageTitle>
+        {matches.length > 0 && (
+          <dl className="rise flex shrink-0 gap-8">
+            {([['Won', 'victory', 'text-good'], ['Lost', 'defeat', 'text-bad'], ['Draw', 'draw', 'text-muted']] as const).map(([name, result, look]) => (
+              <div key={name} className="flex flex-col-reverse text-right">
+                <dt className="text-sm text-muted">{name}</dt>
+                <dd className={`display text-5xl ${look}`}><CountUp value={count(result)} /></dd>
+              </div>
+            ))}
+          </dl>
+        )}
+      </div>
+      {matches.length ? (
+        <div className="grid grid-cols-12 items-start gap-5">
+          <Card title={`Last ${Math.min(kShownMatches, matches.length)}`} className="col-span-12" note="Eliminations, deaths and assists are for the whole match.">
+            <MatchList matches={matches.slice(-kShownMatches)} />
+          </Card>
+          <Groups title="Win rate by mode" what="Mode" plural="modes" matches={matches} keyOf={match => match.mode} />
+          <Groups title="Win rate by map" what="Map" plural="maps" matches={matches} keyOf={match => match.map} />
+          <Groups title="Win rate by time of day" what="Time" plural="times of day" matches={matches} keyOf={match => kTimes[timeOfDay(match)]} />
+          <Damage matches={matches} />
+        </div>
+      ) : (
+        <Card title="No ranked matches yet"><Note>Keep Pick Advisor open while you play, and your first one will be here.</Note></Card>
+      )}
     </div>
   );
 }

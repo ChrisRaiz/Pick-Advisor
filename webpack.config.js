@@ -9,7 +9,7 @@ const
 module.exports = (env, { mode }) => ({
     entry: {
         background: './src/windows/background/background.ts',
-        desktop: './src/windows/desktop/desktop.ts',
+        desktop: './src/windows/desktop/desktop.tsx',
         in_game: './src/windows/in-game/in-game.ts',
         notice: './src/windows/notice/notice.ts',
         guide: './src/windows/guide/guide.ts',
@@ -30,10 +30,16 @@ module.exports = (env, { mode }) => ({
             {
                 test: /\.css$/,
                 use: [
-                    MiniCssExtractPlugin.loader,
+                    // The styles are in css/, one folder below what they load
+                    { loader: MiniCssExtractPlugin.loader, options: { publicPath: '../' } },
                     'css-loader',
                     { loader: 'postcss-loader', options: { postcssOptions: { plugins: ['@tailwindcss/postcss'] } } }
                 ]
+            },
+            {
+                test: /\.woff2$/,
+                type: 'asset/resource',
+                generator: { filename: 'fonts/[name][ext]' }
             }
         ]
     },
@@ -55,7 +61,9 @@ module.exports = (env, { mode }) => ({
                 // The text reader and its English data, so that nothing is downloaded
                 { from: "node_modules/tesseract.js/dist/worker.min.js", to: "ocr" },
                 { from: "node_modules/tesseract.js-core/tesseract-core-simd-lstm.wasm.js", to: "ocr" },
-                { from: "node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz", to: "ocr" }
+                { from: "node_modules/@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz", to: "ocr" },
+                // Its licence has to come with the font
+                { from: "node_modules/@fontsource/barlow/LICENSE", to: "fonts/LICENSE.txt", toType: "file" }
             ],
         }),
         new HtmlWebpackPlugin({

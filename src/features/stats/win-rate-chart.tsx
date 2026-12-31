@@ -1,40 +1,50 @@
-import { Bar, BarChart, CartesianGrid, LabelList, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { ChartTip } from '../../components/chart-tip';
+import { animate, stagger } from 'animejs';
 import { DataTable } from '../../components/data-table';
+import { kRoleColours, RoleIcon } from '../../components/role-icon';
+import { useAnimation } from '../../lib/animate';
 
 export interface WinRate {
   name: string;
   winRate: number;
   games: number;
+  role?: string;
 }
 
-const kRowHeight = 32;
-const kTick = { fill: 'var(--color-muted)', fontSize: 13 };
+// The line across every bar is an even record
+export function WinRateChart({ rows }: { rows: WinRate[] }) {
+  const root = useAnimation<HTMLUListElement>(() => {
+    animate('.bar', { scaleX: [0, 1], duration: 800, delay: stagger(50), ease: 'outExpo' });
+  }, [rows.map(({ name }) => name).join()]);
 
-export const WinRateChart = ({ rows }: { rows: WinRate[] }) => (
-  <ResponsiveContainer width="100%" height={rows.length * kRowHeight + 44}>
-    <BarChart data={rows} layout="vertical" margin={{ top: 20, right: 44, bottom: 0, left: 0 }}>
-      <CartesianGrid horizontal={false} stroke="var(--color-line)" />
-      <XAxis type="number" domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tickFormatter={value => `${value}%`} tick={kTick} tickLine={false} axisLine={false} />
-      <YAxis type="category" dataKey="name" width={130} tick={{ ...kTick, fill: 'var(--color-text)' }} tickLine={false} axisLine={false} interval={0} />
-      <Tooltip
-        cursor={{ fill: 'var(--color-raised)', stroke: 'none' }}
-        content={({ active, payload }) => active && payload?.[0] && (
-          <ChartTip title={payload[0].payload.name} rows={[
-            { value: `${payload[0].payload.winRate}%`, name: 'won' }, { value: payload[0].payload.games, name: 'games' }
-          ]} />
-        )}
-      />
-      <ReferenceLine x={50} stroke="var(--color-muted)" strokeWidth={1.5} strokeDasharray="6 4" label={{ value: 'Even 50%', position: 'top', fill: 'var(--color-muted)', fontSize: 12 }} />
-      <Bar dataKey="winRate" fill="var(--color-tank)" barSize={14} minPointSize={2} radius={[0, 4, 4, 0]} animationDuration={400}>
-        <LabelList dataKey="winRate" position="right" formatter={value => `${value}%`} fill="var(--color-text)" fontSize={13}
-          // Keeps the number readable where it crosses the line at 50%
-          stroke="var(--color-panel)" strokeWidth={4} style={{ paintOrder: 'stroke' }}
-        />
-      </Bar>
-    </BarChart>
-  </ResponsiveContainer>
-);
+  return (
+    <div>
+      <ul ref={root} className="flex flex-col">
+        {rows.map(({ name, winRate, games, role }) => (
+          <li key={name} className="grid h-11 shrink-0 grid-cols-[150px_1fr_140px] items-center gap-4 text-[15px] hover:bg-raised/60">
+            <span className="flex min-w-0 items-center gap-2.5 font-semibold text-text">
+              {role && <RoleIcon role={role} />}<span className="truncate">{name}</span>
+            </span>
+            <span className="relative h-full" aria-hidden="true">
+              <span className="absolute inset-x-0 top-1/2 h-2.5 -translate-y-1/2 -skew-x-[24deg] bg-line/60" />
+              <span
+                className="bar absolute top-1/2 left-0 h-2.5 origin-left -translate-y-1/2 -skew-x-[24deg]"
+                style={{ width: `${winRate}%`, backgroundColor: kRoleColours[role] || 'var(--color-tank)' }}
+              />
+              <span className="absolute inset-y-0 left-1/2 border-l border-dashed border-text/60" />
+            </span>
+            <span className="flex items-baseline gap-2 tabular-nums">
+              <span className="display w-14 text-right text-2xl text-text">{winRate}%</span>
+              <span className="text-sm whitespace-nowrap text-muted">{games} games</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+      <div className="grid grid-cols-[150px_1fr_140px] gap-4 text-[13px] text-muted" aria-hidden="true">
+        <span className="col-start-2 text-center">Even, 50%</span>
+      </div>
+    </div>
+  );
+}
 
 export const WinRateTable = ({ rows, what }: { rows: WinRate[], what: string }) =>
   <DataTable head={[what, 'Win rate', 'Games']} rows={rows.map(({ name, winRate, games }) => [name, `${winRate}%`, games])} />;

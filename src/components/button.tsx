@@ -4,13 +4,13 @@ import type { VariantProps } from 'class-variance-authority';
 import { cn } from '../lib/cn';
 
 const styles = cva(
-  'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-lg font-medium whitespace-nowrap ' +
-  'transition-colors select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-text',
+  'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap transition-colors select-none disabled:opacity-50',
   {
     variants: {
       look: {
-        main: 'h-10 bg-accent px-4 text-sm text-on-accent hover:bg-accent-soft',
-        quiet: 'h-8 bg-transparent px-2.5 text-[13px] text-muted hover:bg-raised hover:text-text'
+        main: 'display cut-small h-11 bg-accent px-6 text-xl text-on-accent hover:bg-accent-soft focus-visible:outline-on-accent',
+        second: 'display cut-small h-11 bg-raised px-6 text-xl text-text hover:bg-line',
+        quiet: 'h-8 rounded px-2.5 text-sm font-semibold text-muted hover:bg-raised hover:text-text'
       }
     },
     defaultVariants: { look: 'main' }
