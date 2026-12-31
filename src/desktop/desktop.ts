@@ -3,6 +3,7 @@ import { kWindowNames } from "../consts";
 import { loadMatches } from "../match-store";
 import { mapOf, recordingFile } from "../recording";
 import { isScreenReadingOn, setScreenReading } from "../screen-settings";
+import { startImport } from "./import";
 import { startSetup } from "./setup";
 
 function writeFile(path: string, content: string): Promise<void> {
@@ -31,7 +32,7 @@ async function saveRecording(): Promise<string> {
 
 // The desktop window is the window displayed while game is not running.
 new AppWindow(kWindowNames.desktop);
-startSetup();
+startSetup().then(startImport);
 
 const readScreen = document.getElementById('readScreen') as HTMLInputElement;
 
