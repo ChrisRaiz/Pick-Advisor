@@ -1,0 +1,40 @@
+@layer theme, base, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+/* The older pages' global rules would win otherwise. Drop "important" once they are moved over. */
+@import "tailwindcss/utilities.css" layer(utilities) important source("..");
+
+@theme {
+  --font-sans: "Roboto", sans-serif;
+  --color-*: initial;
+  --color-page: #0d111c;
+  --color-panel: #151c30;
+  --color-raised: #1e2740;
+  --color-line: #28324f;
+  --color-text: #eef2fb;
+  --color-muted: #a9b8d6;
+  --color-accent: #ffaa2b;
+  --color-accent-soft: #ffc46b;
+  --color-on-accent: #0d111c;
+  /* Checked together for colour blindness on the panel colour */
+  --color-tank: #338ced;
+  --color-damage: #e76624;
+  --color-support: #00a888;
+}
+
+@layer base {
+  .app {
+    color-scheme: dark;
+  }
+
+  .app,
+  .app * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0 solid var(--color-line);
+  }
+
+  .app table {
+    border-collapse: collapse;
+  }
+}
