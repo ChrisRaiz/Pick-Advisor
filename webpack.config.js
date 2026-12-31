@@ -7,13 +7,13 @@ const
 
 module.exports = env => ({
     entry: {
-        background: './src/background/background.ts',
-        desktop: './src/desktop/desktop.ts',
-        in_game: './src/in_game/in_game.ts',
-        notice: './src/notice_window/notice.ts',
-        guide: './src/guide_window/guide.ts',
-        pointer: './src/guide_window/pointer.ts',
-        marks: './src/guide_window/marks.ts'
+        background: './src/windows/background/background.ts',
+        desktop: './src/windows/desktop/desktop.ts',
+        in_game: './src/windows/in-game/in-game.ts',
+        notice: './src/windows/notice/notice.ts',
+        guide: './src/windows/guide/guide.ts',
+        pointer: './src/windows/guide/pointer.ts',
+        marks: './src/windows/guide/marks.ts'
     },
     devtool: 'inline-source-map',
     module: {
@@ -44,37 +44,37 @@ module.exports = env => ({
             ],
         }),
         new HtmlWebpackPlugin({
-            template: './src/background/background.html',
+            template: './src/windows/background/background.html',
             filename: path.resolve(__dirname, './dist/background.html'),
             chunks: ['background']
         }),
         new HtmlWebpackPlugin({
-            template: './src/desktop/desktop.html',
+            template: './src/windows/desktop/desktop.html',
             filename: path.resolve(__dirname, './dist/desktop.html'),
             chunks: ['desktop']
         }),
         new HtmlWebpackPlugin({
-            template: './src/in_game/in_game.html',
+            template: './src/windows/in-game/in-game.html',
             filename: path.resolve(__dirname, './dist/in_game.html'),
             chunks: ['in_game']
         }),
         new HtmlWebpackPlugin({
-            template: './src/notice_window/notice.html',
+            template: './src/windows/notice/notice.html',
             filename: path.resolve(__dirname, './dist/notice.html'),
             chunks: ['notice']
         }),
         new HtmlWebpackPlugin({
-            template: './src/guide_window/guide.html',
+            template: './src/windows/guide/guide.html',
             filename: path.resolve(__dirname, './dist/guide.html'),
             chunks: ['guide']
         }),
         new HtmlWebpackPlugin({
-            template: './src/guide_window/pointer.html',
+            template: './src/windows/guide/pointer.html',
             filename: path.resolve(__dirname, './dist/pointer.html'),
             chunks: ['pointer']
         }),
         new HtmlWebpackPlugin({
-            template: './src/guide_window/marks.html',
+            template: './src/windows/guide/marks.html',
             filename: path.resolve(__dirname, './dist/marks.html'),
             chunks: ['marks']
         }),

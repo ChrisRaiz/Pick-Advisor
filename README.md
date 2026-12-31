@@ -32,9 +32,12 @@ Changing the app name or author in `public/manifest.json` can stop the unpacked 
 ## Project layout
 
 - `public/`: manifest, icons, images and CSS
-- `src/background/`: starts the app and decides which window to show
-- `src/desktop/`: window shown when Overwatch is not running
-- `src/in_game/`: window shown over the game
-- `src/match-log.ts`: records each match as a raw timeline
-- `src/match-store.ts`: saves recorded matches on the player's PC
-- `src/consts.ts`: game ID, game events and hotkey name; keep these in step with the manifest
+- `src/windows/`: one folder per Overwolf window; `background` starts the app and decides which others to show
+- `src/features/advice/`: predictions, swaps and perks
+- `src/features/career-import/`: guided import of career stats
+- `src/features/match-log/`: records each match and saves it on the player's PC
+- `src/features/match-screens/`: reads the map vote, bans and final score from the screen
+- `src/features/profile/`: the player's answers, stats and play time
+- `src/lib/`: shared tools; `consts.ts` has the game ID, game events and hotkey names, which must match the manifest
+
+Windows use features, and features use `lib`, never the other way around. Tests sit beside the code they check.
