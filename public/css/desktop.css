@@ -145,6 +145,11 @@ a {
   display: contents;
 }
 
+#stats {
+  position: absolute;
+  inset: 0;
+}
+
 #setup:not([hidden]),
 #import:not([hidden]) {
   position: absolute;

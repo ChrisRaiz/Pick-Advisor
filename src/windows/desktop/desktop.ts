@@ -5,6 +5,7 @@ import { mapOf, recordingFile } from "../../features/match-log/recording";
 import { isScreenReadingOn, setScreenReading } from "../../features/match-screens/screen-settings";
 import { startImport } from "./import";
 import { startSetup } from "./setup";
+import { startStats } from "./stats";
 
 function writeFile(path: string, content: string): Promise<void> {
   return new Promise((resolve, reject) => overwolf.io.writeFileContents(
@@ -33,6 +34,7 @@ async function saveRecording(): Promise<string> {
 // The desktop window is the window displayed while game is not running.
 new AppWindow(kWindowNames.desktop);
 startSetup().then(startImport);
+startStats();
 
 const readScreen = document.getElementById('readScreen') as HTMLInputElement;
 

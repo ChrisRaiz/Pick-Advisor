@@ -38,6 +38,9 @@ Changing the app name or author in `public/manifest.json` can stop the unpacked 
 - `src/features/match-log/`: records each match and saves it on the player's PC
 - `src/features/match-screens/`: reads the map vote, bans and final score from the screen
 - `src/features/profile/`: the player's answers, stats and play time
+- `src/features/stats/`: the player's stats page, in React and loaded when it's opened
+- `src/components/`: shared React components
+- `src/styles/`: colours and Tailwind for the React pages
 - `src/lib/`: shared tools; `consts.ts` has the game ID, game events and hotkey names, which must match the manifest
 
-Windows use features, and features use `lib`, never the other way around. Tests sit beside the code they check.
+Windows use features, and features use `components` and `lib`, never the other way around. Tests sit beside the code they check.
