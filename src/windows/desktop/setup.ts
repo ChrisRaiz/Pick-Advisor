@@ -5,6 +5,7 @@ import { clearImport, sendImportCommand } from "../../features/career-import/car
 import {
   careerError, deleteProfile, kLadders, kRanks, loadProfile, Profile, sameCareer, saveProfile, withImport
 } from "../../features/profile/profile";
+import { fillRanks, shownRanks } from "./rank-check";
 
 const kRoles = ['Tank', 'Damage', 'Support'];
 
@@ -28,6 +29,7 @@ let rows: Row[] = [];
 // From the import being checked, so that they're saved with it
 let importedHours: ImportResult['hours'] = {};
 let importedStats: ImportResult['stats'] = {};
+let importedRanks: ImportResult['ranks'] = {};
 
 export function showSetup(open: boolean) {
   byId('import').hidden = true;
@@ -90,6 +92,7 @@ function fill(profile: Profile | null, toCheck?: string[]) {
   byId('statsCheck').hidden = !toCheck || !Object.keys(importedStats).length;
   byId('heroesHelp').hidden = !!toCheck;
   byId('skipSetup').textContent = profile ? 'Cancel' : 'Skip for now';
+  fillRanks(toCheck ? importedRanks : {}, profile?.seasonRanks);
   ranks.forEach((select, ladder) => {
     select.value = profile && profile.ranks[ladder] || '';
   });
@@ -165,6 +168,13 @@ function save() {
     profile.statsAt = Date.now();
   }
 
+
+  const seasonRanks = shownRanks();
+
+  if (Object.keys(seasonRanks).length) {
+    profile.seasonRanks = seasonRanks;
+  }
+
   close(profile);
 }
 
@@ -191,6 +201,7 @@ function deleteAll() {
   deleteProfile();
   importedHours = {};
   importedStats = {};
+  importedRanks = {};
   askToDelete(false);
   showSummary();
   byId('setupSummary').textContent = 'Deleted. Set up again or import your stats whenever you like.';
@@ -233,6 +244,8 @@ function fillStats() {
 export function checkImport(result: ImportResult) {
   importedHours = result.hours;
   importedStats = result.stats;
+  // An import from before an update has none
+  importedRanks = result.ranks || {};
   fillStats();
   const count = Object.keys(result.career).length;
   const hours = Object.keys(result.hours).length;

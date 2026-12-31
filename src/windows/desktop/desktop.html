@@ -111,7 +111,7 @@
             <dt>What it reads</dt>
             <dd>
               Your ranked wins and win rate on each hero, this season and last season. If you like, also
-              your all-time hours on each hero, and your exact games and averages from each hero's
+              your rank in each season, your all-time hours on each hero, and your exact games and averages from each hero's
               Statistics page.
             </dd>
             <dt>Why</dt>
@@ -124,6 +124,13 @@
             <dt>Who does the clicking</dt>
             <dd>You do. The app never controls the game, and you can stop at any time.</dd>
           </dl>
+          <fieldset id="askRanks">
+            <legend>Have you been ranked in three or more seasons?</legend>
+            <label><input type="radio" name="wantsRanks" value="yes" /> Yes, read my rank in each season too</label>
+            <label><input type="radio" name="wantsRanks" value="no" /> No, skip that</label>
+            <p>It takes one more menu choice for each older season, and draws your rank through the seasons.</p>
+            <p id="askError" role="alert"></p>
+          </fieldset>
         </div>
         <ol>
           <li>
@@ -164,6 +171,15 @@
           <p>Saved with your stats, but not used for advice until recorded matches show that they help.</p>
           <table id="statsTable"></table>
         </details>
+        <fieldset id="rankCheck" hidden>
+          <legend>Your rank through the seasons</legend>
+          <div id="emblems"></div>
+          <p id="emblemHelp">
+            The app can't tell these emblems apart by name yet. Name each one once, and every rank with it is
+            filled in. Ranks without a name aren't saved.
+          </p>
+          <table id="rankTable"></table>
+        </fieldset>
         <p>
           Everything here is optional and helps the advice fit you sooner. It's saved only on
           this PC and isn't sent anywhere.

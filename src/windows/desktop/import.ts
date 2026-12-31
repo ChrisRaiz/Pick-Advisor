@@ -90,7 +90,17 @@ export function startImport() {
     byId('import').hidden = false;
     byId('importTitle').focus();
   });
-  byId('startImport').addEventListener('click', () => sendImportCommand('start'));
+  byId('startImport').addEventListener('click', () => {
+    const answer = document.querySelector<HTMLInputElement>('[name=wantsRanks]:checked');
+
+    byId('askError').textContent = answer ? '' : 'Please answer this first.';
+
+    if (answer) {
+      sendImportCommand(answer.value === 'yes' ? 'startWithRanks' : 'start');
+    } else {
+      document.querySelector<HTMLInputElement>('[name=wantsRanks]').focus();
+    }
+  });
   byId('typeInstead').addEventListener('click', () => sendImportCommand('stop'));
   byId('closeImport').addEventListener('click', () => {
     sendImportCommand('stop');

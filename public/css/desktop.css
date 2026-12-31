@@ -465,3 +465,58 @@ main [tabindex="-1"]:focus {
   padding: 10px 0;
   cursor: pointer;
 }
+.importBody fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.importBody legend {
+  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: bold;
+}
+
+.importBody fieldset label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 15px;
+}
+
+.importBody fieldset p {
+  margin: 8px 0 0;
+  font-size: 15px;
+  color: #c9d4ea;
+}
+
+.importBody #askError {
+  color: #ffb0a8;
+}
+
+#rankCheck {
+  margin-bottom: 24px;
+}
+
+#rankTable {
+  border-collapse: collapse;
+}
+
+#rankTable th,
+#rankTable td {
+  padding: 4px 12px 4px 0;
+  text-align: left;
+}
+
+#emblems label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 24px;
+}
+
+#emblems span {
+  width: 20px;
+  height: 20px;
+  border: 3px solid #1b2033;
+  border-radius: 4px;
+}

@@ -1,6 +1,7 @@
 import type { Baseline } from '../advice/predict';
 import type { HeroResult } from '../advice/tailoring';
 import type { Weights } from '../advice/weights';
+import type { RankHistory } from './ranks';
 
 export const kRanks = [
   'Bronze', 'Silver', 'Gold', 'Platinum', 'Emerald', 'Diamond', 'Master', 'Grandmaster+'
@@ -41,6 +42,8 @@ export interface Profile {
   stats?: SeasonStats;
   // When those were imported, since 'current' stops being the current season
   statsAt?: number;
+  // Only for the player to look back on
+  seasonRanks?: RankHistory;
   // Matches recorded before this are already part of the career totals
   savedAt: number;
 }

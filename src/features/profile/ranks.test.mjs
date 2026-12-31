@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { inSeasonOrder, kRankNames, mergeRanks, rankValue, seasonLabel } from './ranks.ts';
+
+test('ranks rise by one for each division', () => {
+  assert.equal(kRankNames.length, 45);
+  assert.equal(rankValue('Bronze 5'), 0);
+  assert.equal(rankValue('Bronze 1'), 4);
+  assert.equal(rankValue('Silver 5'), 5);
+  assert.equal(rankValue('Champion 1'), 44);
+  assert.equal(rankValue(undefined), undefined);
+  assert.equal(rankValue('nonsense'), undefined);
+});
+
+test('puts seasons in order, from before they restarted each year to now', () => {
+  assert.deepEqual(['current', '20265', '1', '20264', '13', '202610', '20271', '12'].sort(inSeasonOrder),
+    ['1', '12', '13', '20264', '20265', '202610', '20271', 'current']);
+});
+
+test('a new import replaces the seasons it read and the old current season', () => {
+  const rank = final => ({ Damage: { final } });
+  assert.deepEqual(
+    mergeRanks({ current: rank('Gold 1'), 20265: rank('Gold 5'), 13: rank('Silver 1') }, { 20266: rank('Gold 2'), 20265: rank('Gold 4') }),
+    { 20266: rank('Gold 2'), 20265: rank('Gold 4'), 13: rank('Silver 1') });
+  assert.deepEqual(mergeRanks(undefined, { current: rank('Gold 1') }), { current: rank('Gold 1') });
+  assert.deepEqual(mergeRanks({ current: rank('Gold 1') }, {}), { current: rank('Gold 1') }, 'nothing was read');
+});
+
+test('names seasons so that old and new numbers cannot be confused', () => {
+  assert.deepEqual(['20265', '5', 'current'].map(seasonLabel), ['2026 S5', 'S5', 'This season']);
+});
