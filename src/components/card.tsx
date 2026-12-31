@@ -2,6 +2,7 @@ import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
 import { cn } from '../lib/cn';
 import { Button } from './button';
+import { Heading } from './heading';
 
 interface Props {
   title: string;
@@ -18,15 +19,15 @@ export function Card({ title, note, table, className, children }: Props) {
   const id = useId();
 
   return (
-    <section aria-labelledby={id} className={cn('rise cut flex min-w-0 flex-col gap-4 bg-panel p-6', className)}>
-      <header className="flex items-start gap-3">
-        <div className="min-w-0 flex-1">
-          <h2 id={id} className="display text-2xl text-text">{title}</h2>
-          {note && <p className="mt-1.5 text-sm leading-snug text-muted">{note}</p>}
-        </div>
-        {table && (
-          <Button look="quiet" onClick={() => setTable(!isTable)}>{isTable ? 'Show chart' : 'Show table'}</Button>
-        )}
+    <section aria-labelledby={id} className={cn('rise panel flex min-w-0 flex-col gap-4 p-6', className)}>
+      <header>
+        <Heading
+          id={id}
+          action={table && <Button look="quiet" onClick={() => setTable(!isTable)}>{isTable ? 'Show chart' : 'Show table'}</Button>}
+        >
+          {title}
+        </Heading>
+        {note && <p className="mt-2 text-sm leading-snug text-muted">{note}</p>}
       </header>
       {isTable ? table : children}
     </section>

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { KeyboardEvent, PointerEvent } from 'react';
 import { DataTable } from '../../components/data-table';
 import { kRoleColours } from '../../components/role-icon';
+import { rankEmblem } from '../../lib/art';
 import { useAnimation } from '../../lib/animate';
 import { inSeasonOrder, kRankNames, kRankRoles, kTiers, seasonLabel } from '../profile/ranks';
 import type { RankHistory } from '../profile/ranks';
@@ -10,8 +11,8 @@ import type { RankRow } from './compare';
 import { tierColour } from './tier-colour';
 import { useWidth } from './use-width';
 
-const kHeight = 380;
-const kPlot = { left: 104, right: 20, bottom: 28 };
+const kHeight = 460;
+const kPlot = { left: 140, right: 20, bottom: 28 };
 const kDivisions = 5;
 
 // Lines over a band for each tier, so that a rank can be read without looking at the edge
@@ -74,7 +75,8 @@ export function RankChart({ rows }: { rows: RankRow[] }) {
                 <g key={tier}>
                   <rect x={0} y={top + 1} width={width} height={band - 2} fill={tierColour(tier)} fillOpacity={0.11} />
                   <rect x={0} y={top + 1} width={4} height={band - 2} fill={tierColour(tier)} />
-                  <text x={16} y={top + band / 2 + 5} fill="var(--color-text)" fontSize={14} fontWeight={600}>{tier}</text>
+                  <image href={rankEmblem(tier)} x={12} y={top + band / 2 - 13} width={28} height={26} />
+                  <text x={48} y={top + band / 2 + 5} fill="var(--color-text)" fontSize={14} fontWeight={600}>{tier}</text>
                 </g>
               );
             })}

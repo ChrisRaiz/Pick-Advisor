@@ -6,13 +6,11 @@ import {
   clearImport, guideStep, importStatus, onGuideStep, onImportResult, onImportStatus, sendImportCommand, takeImportResult
 } from '../../features/career-import/career-state';
 import { deleteProfile } from '../../features/profile/profile';
-import { kRankRoles, rankNow } from '../../features/profile/ranks';
 import { Heroes } from '../../features/stats/heroes';
 import { Home } from '../../features/stats/home';
 import { loadStats } from '../../features/stats/load-stats';
 import type { Stats } from '../../features/stats/load-stats';
 import { Matches } from '../../features/stats/matches';
-import { tierColour } from '../../features/stats/tier-colour';
 import { useAnimation } from '../../lib/animate';
 import { cn } from '../../lib/cn';
 import { ImportPage } from './import-page';
@@ -31,16 +29,16 @@ const kPages = {
 type Page = keyof typeof kPages;
 
 const Rail = ({ page, busy, onOpen }: { page: Page, busy: Partial<Record<Page, string>>, onOpen: (page: Page) => void }) => (
-  <nav aria-label="Pages" className="flex w-[92px] shrink-0 flex-col gap-1 bg-black/25 pt-4">
+  <nav aria-label="Pages" className="relative z-10 flex w-[92px] shrink-0 flex-col gap-1 border-r border-line/60 bg-black/45 pt-4">
     {(Object.keys(kPages) as Page[]).map(name => (
       <button
         key={name} type="button" aria-current={name === page ? 'page' : undefined} onClick={() => onOpen(name)}
         className={cn(
           'relative flex flex-col items-center gap-1.5 overflow-hidden py-3 text-[13px] font-semibold transition-colors focus-visible:-outline-offset-2',
-          name === page ? 'bg-tier/20 text-text' : 'text-muted hover:bg-raised/60 hover:text-text', name === 'Settings' && 'mt-auto mb-4'
+          name === page ? 'bg-linear-to-r from-accent/35 to-accent/5 text-text' : 'text-muted hover:bg-raised/60 hover:text-text', name === 'Settings' && 'mt-auto mb-4'
         )}
       >
-        {name === page && <span className="absolute inset-y-0 -left-1.5 w-3 -skew-x-6 bg-tier" />}
+        {name === page && <span className="absolute inset-y-0 -left-1.5 w-3 -skew-x-6 bg-accent" />}
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d={kPages[name]} /></svg>
         {name}
         {busy[name] && <span role="img" aria-label={busy[name]} className="absolute top-2.5 right-5 h-2.5 w-2.5 rotate-45 bg-accent" />}
@@ -48,10 +46,6 @@ const Rail = ({ page, busy, onOpen }: { page: Page, busy: Partial<Record<Page, s
     ))}
   </nav>
 );
-
-// The best of the player's ranks, which gives the window its colour
-const bestRank = ({ profile }: Stats) => [...kRankRoles, 'Open Queue'].map(ladder => rankNow(profile, ladder))
-  .reduce((best, rank) => rank && rank.value > (best?.value ?? -1) ? rank : best, undefined)?.name;
 
 export function DesktopApp() {
   const [page, setPage] = useState<Page>('Home');
@@ -63,6 +57,7 @@ export function DesktopApp() {
   const [isEditing, setEditing] = useState(false);
   const [status, setStatus] = useState(() => importStatus() || 'off');
   const [step, setStep] = useState(guideStep);
+  const [hero, setHero] = useState<string>();
   const root = useAnimation<HTMLElement>(() => {
     if (!stats) {
       return;
@@ -114,16 +109,9 @@ export function DesktopApp() {
     load();
   }, []);
 
-  useEffect(() => {
-    const colour = stats && tierColour(bestRank(stats));
-
-    // Where the theme reads it, so on the whole page
-    document.documentElement.style.setProperty('--tier', colour || null);
-  }, [stats]);
-
   const pages: Partial<Record<Page, ReactNode>> = stats && {
-    Home: <Home stats={stats} onImport={() => open('Import')} onType={() => open('Setup')} onMatches={() => open('Matches')} />,
-    Heroes: <Heroes {...stats} />,
+    Home: <Home stats={stats} onImport={() => open('Import')} onType={() => open('Setup')} onMatches={() => open('Matches')} onHero={name => { setHero(name); open('Heroes'); }} />,
+    Heroes: <Heroes stats={stats} chosen={hero} onChoose={setHero} />,
     Matches: <Matches {...stats} />,
     Import: <ImportPage status={status} step={step} onType={() => { sendImportCommand('stop'); open('Setup'); }} />,
     Settings: <SettingsPage hasProfile={!!stats.profile} onDelete={deleteAll} />
@@ -135,7 +123,7 @@ export function DesktopApp() {
       <main ref={root} className="relative min-w-0 flex-1">
         {error && <p role="alert" className="p-8">Your stats could not be loaded: {error}. Please restart the app.</p>}
         {page !== 'Setup' && (
-          <div key={page} className="h-full overflow-y-auto px-8 py-7 [scrollbar-gutter:stable]">
+          <div key={page} className="weave relative h-full overflow-y-auto px-8 py-7 [scrollbar-gutter:stable]">
             <div className="mx-auto max-w-[1360px]">{pages?.[page]}</div>
           </div>
         )}

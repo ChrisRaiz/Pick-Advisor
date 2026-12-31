@@ -8,8 +8,8 @@ export const kRoleColours: Record<string, string> = {
   Tank: 'var(--color-tank)', Damage: 'var(--color-damage)', Support: 'var(--color-support)'
 };
 
-export const RoleIcon = ({ role, size = 16 }: { role: string, size?: number }) => kShapes[role] ? (
+export const RoleIcon = ({ role, size = 16, colour }: { role: string, size?: number, colour?: string }) => kShapes[role] ? (
   <svg width={size} height={size} viewBox="0 0 24 24" role="img" aria-label={role} className="shrink-0">
-    <path d={kShapes[role]} fill={kRoleColours[role]} />
+    <path d={kShapes[role]} fill={colour || kRoleColours[role]} />
   </svg>
 ) : null;

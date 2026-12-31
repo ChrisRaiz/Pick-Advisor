@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { Backdrop } from '../../components/backdrop';
 import { Button } from '../../components/button';
 import { Card, Note } from '../../components/card';
 import { DataTable } from '../../components/data-table';
@@ -8,6 +9,7 @@ import { numberText } from '../../features/career-import/career-import';
 import type { GuideStep } from '../../features/career-import/career-import';
 import { sendImportCommand } from '../../features/career-import/career-state';
 import type { ImportStatus } from '../../features/career-import/career-state';
+import { mapPicture } from '../../lib/art';
 import { cn } from '../../lib/cn';
 
 const kWaiting = 'Open Overwatch and stay in the main menu. The guide continues by itself after a match.';
@@ -21,7 +23,7 @@ const kProfilePage: Box[] = [
 
 // Where things are on each page, with what to click marked. In place of pictures of the game.
 const kSteps: { title: string, text: string, boxes: Box[], click?: Box }[] = [
-  { title: 'Open your Career Profile', text: 'From the main menu.', boxes: [[10, 26, 80, 20], [10, 104, 145, 18]], click: [221, 0, 12, 11] },
+  { title: 'Open your Career Profile', text: 'From the main menu.', boxes: [[10, 26, 80, 20], [10, 104, 145, 18]], click: [220, 3, 14, 12] },
   {
     title: 'Show two lists', text: 'Games Won and Win Percentage. Each hero gets a tick, and you can stop at the first zero.',
     boxes: kProfilePage, click: [195, 47, 39, 7]
@@ -37,10 +39,12 @@ const kSteps: { title: string, text: string, boxes: Box[], click?: Box }[] = [
 ];
 
 const Drawing = ({ boxes, click }: { boxes: Box[], click?: Box }) => (
-  <svg viewBox="0 0 240 135" aria-hidden="true" className="cut-small block w-full bg-raised">
-    <rect width="240" height="10" fill="var(--color-page)" />
+  <svg viewBox="0 0 240 135" aria-hidden="true" className="block w-full border-b border-line bg-linear-to-br from-raised to-page">
+    <rect width="240" height="17" fill="var(--color-page)" />
+    {[8, 48, 88, 128].map(x => <rect key={x} x={x} y="6" width="30" height="5" fill="var(--color-line)" />)}
     {boxes.map(([x, y, width, height]) => <rect key={`${x} ${y}`} x={x} y={y} width={width} height={height} fill="var(--color-line)" />)}
     {click && <rect x={click[0]} y={click[1]} width={click[2]} height={click[3]} fill="var(--color-accent)" fillOpacity=".35" stroke="var(--color-accent)" strokeWidth="2" />}
+    {click && <path d="M0 0v17l4.2-4 3 6.5 3-1.3-3-6.5h6z" transform={`translate(${click[0] + click[2] / 2 - 2} ${click[1] + click[3] / 2})`} fill="var(--color-text)" stroke="var(--color-black)" />}
   </svg>
 );
 
@@ -69,12 +73,17 @@ function Intro({ onType }: { onType: () => void }) {
     <div className="grid grid-cols-[1fr_380px] items-start gap-6">
       <div className="flex min-w-0 flex-col gap-6">
         <PageTitle note="Open a few pages in Overwatch, and the app reads the numbers for you.">Import your stats</PageTitle>
-        <ol className="rise grid grid-cols-2 gap-x-5 gap-y-6 min-[1500px]:grid-cols-4">
+        <ol className="rise grid grid-cols-2 gap-4 min-[1500px]:grid-cols-4">
           {kSteps.map(({ title, text, boxes, click }, i) => (
-            <li key={title}>
+            <li key={title} className="panel overflow-hidden">
               <Drawing boxes={boxes} click={click} />
-              <h2 className="display mt-4 text-2xl"><span className="text-accent">{i + 1}</span> {title}</h2>
-              <p className="mt-1.5 text-[15px] leading-snug text-muted">{text}</p>
+              <div className="flex gap-4 p-5">
+                <span className="display grid h-10 w-9 shrink-0 -skew-x-6 place-items-center bg-accent text-2xl text-on-accent">{i + 1}</span>
+                <div>
+                  <h2 className="display text-2xl">{title}</h2>
+                  <p className="mt-1.5 text-[15px] leading-snug text-muted">{text}</p>
+                </div>
+              </div>
             </li>
           ))}
         </ol>
@@ -93,7 +102,7 @@ function Intro({ onType }: { onType: () => void }) {
           </dl>
         </Card>
       </div>
-      <section className="rise cut flex flex-col gap-5 bg-raised p-6">
+      <section className="rise panel flex flex-col gap-5 p-6">
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-3 text-lg leading-snug font-semibold">Have you been ranked in three or more seasons?</legend>
           {([['Yes, read my rank in each season too', true], ['No, skip that', false]] as const).map(([label, value]) => (
@@ -167,5 +176,9 @@ function Live({ step }: { step: GuideStep | null }) {
   );
 }
 
-export const ImportPage = ({ status, step, onType }: { status: ImportStatus, step: GuideStep | null, onType: () => void }) =>
-  status === 'off' ? <Intro onType={onType} /> : <Live step={status === 'running' ? step : null} />;
+export const ImportPage = ({ status, step, onType }: { status: ImportStatus, step: GuideStep | null, onType: () => void }) => (
+  <>
+    <Backdrop src={mapPicture('Numbani')} isDim />
+    <div className="relative">{status === 'off' ? <Intro onType={onType} /> : <Live step={status === 'running' ? step : null} />}</div>
+  </>
+);

@@ -9,8 +9,8 @@ export function PageTitle({ children, note }: { children: ReactNode, note?: Reac
 
   return (
     <header className="rise">
-      <h1 ref={title} tabIndex={-1} className="display text-5xl text-text">{children}</h1>
-      {note && <p className="mt-2 max-w-[70ch] text-[15px] leading-relaxed text-muted">{note}</p>}
+      <h1 ref={title} tabIndex={-1} className="display text-6xl text-text [text-shadow:0_2px_16px_#0008]">{children}</h1>
+      {note && <p className="mt-2 max-w-[70ch] text-[15px] leading-relaxed text-text/85">{note}</p>}
     </header>
   );
 }

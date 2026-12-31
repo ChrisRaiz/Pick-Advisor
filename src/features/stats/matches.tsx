@@ -1,7 +1,9 @@
+import { Backdrop } from '../../components/backdrop';
 import { Card, Note } from '../../components/card';
 import { CountUp } from '../../components/count-up';
 import { DataTable } from '../../components/data-table';
 import { PageTitle } from '../../components/page-title';
+import { mapPicture } from '../../lib/art';
 import type { Stats } from './load-stats';
 import { MatchList } from './match-list';
 import { groupMatches, timeOfDay } from './match-stats';
@@ -51,37 +53,43 @@ function Damage({ matches }: { matches: MatchStats[] }) {
   );
 }
 
-export function Matches({ matches }: Stats) {
+// Shows the map of the newest match, or this one before there is any
+const kFirstMap = 'Oasis';
+
+export function Matches({ matches, roles }: Stats) {
   const count = (result: string) => matches.filter(match => match.result === result).length;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-end justify-between gap-6">
-        <PageTitle note="Every ranked match you play with Pick Advisor open is recorded on this PC and shows here.">Matches</PageTitle>
-        {matches.length > 0 && (
-          <dl className="rise flex shrink-0 gap-8">
-            {([['Won', 'victory', 'text-good'], ['Lost', 'defeat', 'text-bad'], ['Draw', 'draw', 'text-muted']] as const).map(([name, result, look]) => (
-              <div key={name} className="flex flex-col-reverse text-right">
-                <dt className="text-sm text-muted">{name}</dt>
-                <dd className={`display text-5xl ${look}`}><CountUp value={count(result)} /></dd>
-              </div>
-            ))}
-          </dl>
+    <>
+      <Backdrop src={mapPicture(matches[matches.length - 1]?.map || kFirstMap)} isDim />
+      <div className="relative flex flex-col gap-7">
+        <div className="flex min-h-[190px] items-end justify-between gap-6">
+          <PageTitle note="Every ranked match you play with Pick Advisor open is recorded on this PC and shows here.">Matches</PageTitle>
+          {matches.length > 0 && (
+            <dl className="rise panel flex shrink-0 gap-9 px-7 py-4">
+              {([['Won', 'victory', 'text-good'], ['Lost', 'defeat', 'text-bad'], ['Draw', 'draw', 'text-muted']] as const).map(([name, result, look]) => (
+                <div key={name} className="flex flex-col-reverse text-right">
+                  <dt className="text-sm text-muted">{name}</dt>
+                  <dd className={`display text-5xl ${look}`}><CountUp value={count(result)} /></dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </div>
+        {matches.length ? (
+          <div className="grid grid-cols-12 items-start gap-4">
+            <Card title={`Last ${Math.min(kShownMatches, matches.length)}`} className="col-span-12" note="Eliminations, deaths and assists are for the whole match.">
+              <MatchList matches={matches.slice(-kShownMatches)} roles={roles} />
+            </Card>
+            <Groups title="Win rate by mode" what="Mode" plural="modes" matches={matches} keyOf={match => match.mode} />
+            <Groups title="Win rate by map" what="Map" plural="maps" matches={matches} keyOf={match => match.map} />
+            <Groups title="Win rate by time of day" what="Time" plural="times of day" matches={matches} keyOf={match => kTimes[timeOfDay(match)]} />
+            <Damage matches={matches} />
+          </div>
+        ) : (
+          <Card title="No ranked matches yet"><Note>Keep Pick Advisor open while you play, and your first one will be here.</Note></Card>
         )}
       </div>
-      {matches.length ? (
-        <div className="grid grid-cols-12 items-start gap-5">
-          <Card title={`Last ${Math.min(kShownMatches, matches.length)}`} className="col-span-12" note="Eliminations, deaths and assists are for the whole match.">
-            <MatchList matches={matches.slice(-kShownMatches)} />
-          </Card>
-          <Groups title="Win rate by mode" what="Mode" plural="modes" matches={matches} keyOf={match => match.mode} />
-          <Groups title="Win rate by map" what="Map" plural="maps" matches={matches} keyOf={match => match.map} />
-          <Groups title="Win rate by time of day" what="Time" plural="times of day" matches={matches} keyOf={match => kTimes[timeOfDay(match)]} />
-          <Damage matches={matches} />
-        </div>
-      ) : (
-        <Card title="No ranked matches yet"><Note>Keep Pick Advisor open while you play, and your first one will be here.</Note></Card>
-      )}
-    </div>
+    </>
   );
 }

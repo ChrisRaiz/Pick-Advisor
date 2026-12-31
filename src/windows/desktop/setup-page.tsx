@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
+import { Backdrop } from '../../components/backdrop';
 import { Button } from '../../components/button';
 import { Card } from '../../components/card';
 import { DataTable } from '../../components/data-table';
+import { HeroTile } from '../../components/hero-tile';
 import { PageTitle } from '../../components/page-title';
+import { Picture } from '../../components/picture';
 import { RoleIcon } from '../../components/role-icon';
 import { seasonName } from '../../features/career-import/career-import';
 import type { ImportResult } from '../../features/career-import/career-import';
@@ -11,6 +14,7 @@ import { kLadders, kRanks, loadProfile, saveProfile, withImport } from '../../fe
 import type { Profile } from '../../features/profile/profile';
 import { formFrom, profileFrom } from '../../features/profile/profile-form';
 import { kRankRoles, withoutGaps } from '../../features/profile/ranks';
+import { mapPicture, rankEmblem } from '../../lib/art';
 import { cn } from '../../lib/cn';
 import { RankCheck, ranksToCheck } from './rank-check';
 
@@ -87,8 +91,9 @@ export function SetupPage({ profile, roles, read, onClosed }: {
 
   return (
     <form noValidate onSubmit={save} className="flex h-full flex-col">
-      <div className="min-h-0 flex-1 overflow-y-auto px-8 py-7">
-        <div className="mx-auto flex max-w-[1360px] flex-col gap-5">
+      <div className="weave relative min-h-0 flex-1 overflow-y-auto px-8 py-7">
+        <Backdrop src={mapPicture("King's Row")} isDim />
+        <div className="relative mx-auto flex max-w-[1360px] flex-col gap-5">
           <PageTitle
             note={read ? importNote(read) : "Everything here is optional and helps the advice fit you sooner. It's saved only on this PC and isn't sent anywhere."}
           >
@@ -113,7 +118,10 @@ export function SetupPage({ profile, roles, read, onClosed }: {
               <div className="grid grid-cols-4 gap-4">
                 {kLadders.map(ladder => (
                   <label key={ladder} className="flex flex-col gap-2 text-sm">
-                    {ladder === 'Open Queue' ? '6v6 Open Queue' : ladder}
+                    <span className="flex h-7 items-center gap-2">
+                      {ladder === 'Open Queue' ? '6v6 Open Queue' : ladder}
+                      {form.ranks[ladder] && <Picture src={rankEmblem(form.ranks[ladder])} className="h-7" />}
+                    </span>
                     <select
                       className="field" value={form.ranks[ladder] || ''}
                       onChange={({ target: { value } }) => setForm({ ...form, ranks: { ...form.ranks, [ladder]: value } })}
@@ -130,29 +138,27 @@ export function SetupPage({ profile, roles, read, onClosed }: {
             title="Your heroes"
             note={!read && "Tick each one you play. If you like, add its ranked games and wins for this season from your Career Profile. Early in a season, add last season's numbers to them."}
           >
-            <div className="grid grid-cols-3 gap-8">
+            <div className="flex flex-col gap-6">
               {kRankRoles.map(role => (
                 <fieldset key={role}>
-                  <legend className="display mb-2 flex w-full items-center gap-2.5 text-xl"><RoleIcon role={role} />{role}</legend>
-                  {shown.filter(hero => roles[hero] === role).sort().map(hero => {
-                    const { played, games, wins } = form.heroes[hero];
+                  <legend className="display mb-3 flex items-center gap-2.5 text-xl"><RoleIcon role={role} />{role}</legend>
+                  <div className="grid grid-cols-[repeat(auto-fill,minmax(126px,1fr))] items-start gap-2.5">
+                    {shown.filter(hero => roles[hero] === role).sort().map(hero => {
+                      const { played, games, wins } = form.heroes[hero];
 
-                    return (
-                      <div key={hero} className={cn('flex h-11 items-center gap-2 px-2', played ? 'bg-raised/70' : 'hover:bg-raised/40')}>
-                        <label className="flex min-w-0 flex-1 items-center gap-3 self-stretch text-[15px]">
-                          <input type="checkbox" className="h-4 w-4 accent-accent" checked={played} onChange={() => change(hero, { played: !played })} />
-                          <span className="truncate">{hero}</span>
-                        </label>
-                        {played && ([['games', games, 'Games'], ['wins', wins, 'Wins']] as const).map(([key, value, label]) => (
-                          <input
-                            key={key} id={`${key} ${hero}`} className="field w-[68px] placeholder:text-muted" inputMode="numeric" maxLength={5}
-                            placeholder={label} aria-label={`${hero} ranked ${key}`} value={value}
-                            onChange={({ target }) => change(hero, { [key]: target.value })}
-                          />
-                        ))}
-                      </div>
-                    );
-                  })}
+                      return (
+                        <HeroTile key={hero} hero={hero} role={role} isOn={played} onToggle={() => change(hero, { played: !played })}>
+                          {([['games', games, 'Games'], ['wins', wins, 'Wins']] as const).map(([key, value, label]) => (
+                            <input
+                              key={key} id={`${key} ${hero}`} className="field w-full min-w-0 px-2 placeholder:text-muted" inputMode="numeric" maxLength={5}
+                              placeholder={label} title={`Ranked ${key}`} aria-label={`${hero} ranked ${key}`} value={value}
+                              onChange={({ target }) => change(hero, { [key]: target.value })}
+                            />
+                          ))}
+                        </HeroTile>
+                      );
+                    })}
+                  </div>
                 </fieldset>
               ))}
             </div>

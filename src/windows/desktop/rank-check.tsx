@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { Picture } from '../../components/picture';
 import { DataTable } from '../../components/data-table';
 import { rankText, sameEmblem } from '../../features/career-import/emblems';
 import type { Emblem, SeasonEmblems } from '../../features/career-import/emblems';
 import { inSeasonOrder, kRankNames, kRankRoles, kTiers, mergeRanks, seasonLabel } from '../../features/profile/ranks';
 import type { RankHistory } from '../../features/profile/ranks';
+import { rankEmblem } from '../../lib/art';
 
 const kColumns = ['final', 'high'] as const;
 
@@ -76,19 +78,22 @@ export function RankCheck({ read, ranks, onChange }: {
       <DataTable
         textColumns={7}
         head={['Season', ...kRankRoles.flatMap(role => [role, `${role} high`])]}
-        rows={Object.keys(ranks).sort(inSeasonOrder).reverse().map(season => [seasonLabel(season), ...kRankRoles.flatMap(role => kColumns.map(column => {
+        rows={Object.keys(ranks).sort(inSeasonOrder).reverse().map(season => [<span key={season} className="whitespace-nowrap">{seasonLabel(season)}</span>, ...kRankRoles.flatMap(role => kColumns.map(column => {
           const rank = ranks[season][role]?.[column];
           const emblem = read[season]?.[role]?.[column];
 
           return (
-            <select
-              key={column} className="field w-full" value={rank || ''}
-              aria-label={`${role} ${column === 'high' ? 'season high' : 'rank'}, ${seasonLabel(season)}`}
-              onChange={({ target: { value } }) => onChange(withRank(ranks, { season, role, column }, value))}
-            >
-              <option value="">{emblem && !rankText(emblem) ? `? ${emblem.division}` : 'Not ranked'}</option>
-              {[...kRankNames].reverse().map(name => <option key={name}>{name}</option>)}
-            </select>
+            <span key={column} className="flex items-center gap-1.5">
+              <span className="w-6 shrink-0">{rank && <Picture src={rankEmblem(rank)} className="mx-auto max-h-6" />}</span>
+              <select
+                className="field w-full min-w-0" value={rank || ''}
+                aria-label={`${role} ${column === 'high' ? 'season high' : 'rank'}, ${seasonLabel(season)}`}
+                onChange={({ target: { value } }) => onChange(withRank(ranks, { season, role, column }, value))}
+              >
+                <option value="">{emblem && !rankText(emblem) ? `? ${emblem.division}` : 'Not ranked'}</option>
+                {[...kRankNames].reverse().map(name => <option key={name}>{name}</option>)}
+              </select>
+            </span>
           );
         }))])}
       />

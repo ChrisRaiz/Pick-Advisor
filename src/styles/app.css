@@ -24,14 +24,14 @@
   --font-display: "Barlow Condensed", "Barlow", sans-serif;
   --color-*: initial;
   --color-black: #000;
-  --color-page: #0a0d1b;
-  --color-panel: #13172c;
-  --color-raised: #1d2342;
-  --color-line: #2c3359;
+  --color-page: #0c1120;
+  --color-panel: #161d34;
+  --color-raised: #212b4a;
+  --color-line: #33406a;
   --color-text: #f3f5ff;
   --color-muted: #aab3d4;
-  --color-accent: #ffaa2b;
-  --color-accent-soft: #ffc46b;
+  --color-accent: #ff9c1a;
+  --color-accent-soft: #ffb653;
   --color-on-accent: #160d02;
   --color-good: #3ddc9f;
   --color-bad: #ff8573;
@@ -39,8 +39,6 @@
   --color-tank: #338ced;
   --color-damage: #e76624;
   --color-support: #00a888;
-  /* The colour of the player's rank, which lights the whole window. Set in desktop-app.tsx. */
-  --color-tier: var(--tier, #7f8bb8);
 }
 
 @layer base {
@@ -83,12 +81,35 @@
   }
 }
 
-/* The light is drawn once and never moves, since this window has no graphics card to help */
+/* Everything here is drawn once and never moves, since this window has no graphics card to help */
 @utility lit-page {
   background:
-    radial-gradient(1100px 620px at 78% -12%, color-mix(in srgb, var(--color-tier) 26%, transparent), transparent 70%),
-    radial-gradient(700px 520px at 0% 100%, color-mix(in srgb, var(--color-accent) 9%, transparent), transparent 70%),
+    radial-gradient(900px 600px at 100% 100%, #2a3f7a55, transparent 70%),
+    radial-gradient(700px 500px at 0% 100%, color-mix(in srgb, var(--color-accent) 10%, transparent), transparent 70%),
     var(--color-page);
+}
+
+/* A fine honeycomb over pictures and the page */
+@utility weave {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='42' height='72.74'%3E%3Cpath d='M21 0v12.12L0 24.25v24.25l21 12.12v12.12M21 12.12l21 12.13M42 48.5L21 60.62M0 24.25L0 48.5' fill='none' stroke='%23b8c8ff' stroke-opacity='.055'/%3E%3C/svg%3E");
+}
+
+/* Clear behind the text on the left, and without an edge where the picture ends */
+@utility scene {
+  mask-image:
+    linear-gradient(to right, transparent 4%, #0005 32%, #000 64%, #000 92%, transparent),
+    linear-gradient(to top, transparent 1%, #0008 34%, #000 62%);
+  mask-composite: intersect;
+}
+
+@utility panel {
+  position: relative;
+  background:
+    linear-gradient(var(--color-accent), var(--color-accent)) 0 0 / 56px 2px no-repeat,
+    linear-gradient(170deg, #1d2643f2, #141a30f2 55%);
+  border: 1px solid var(--color-line);
+  border-radius: 3px;
+  box-shadow: inset 0 1px 0 #ffffff12, 0 14px 30px #00000047;
 }
 
 @utility display {
@@ -99,30 +120,13 @@
   text-transform: uppercase;
 }
 
-/* Panels with two corners cut off. An outline outside of one would be cut off as well. */
-@utility cut {
-  clip-path: polygon(0 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 18px 100%, 0 calc(100% - 18px));
-}
-
+/* Two corners cut off. An outline outside of it would be cut off as well. */
 @utility cut-small {
   clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px));
 
   &:focus-visible {
     outline-offset: -4px;
   }
-}
-
-/* Rays of light from the gem of the rank */
-@utility burst {
-  background:
-    radial-gradient(circle at calc(100% - 202px) 50%, color-mix(in srgb, var(--rank) 62%, transparent), transparent 430px),
-    repeating-conic-gradient(from 4deg at calc(100% - 202px) 50%, color-mix(in srgb, var(--rank) 20%, transparent) 0 5deg, transparent 5deg 15deg),
-    linear-gradient(90deg, color-mix(in srgb, var(--rank) 14%, var(--color-page)), color-mix(in srgb, var(--rank) 34%, var(--color-page)));
-}
-
-@utility outlined {
-  color: transparent;
-  -webkit-text-stroke: 1.5px color-mix(in srgb, var(--color-text) 26%, transparent);
 }
 
 @utility field {

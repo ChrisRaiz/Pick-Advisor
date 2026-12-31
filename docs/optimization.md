@@ -8,10 +8,11 @@ move it to Done with the measured result once it's finished.
 
 ## Where the size is
 
-Measured on 2026-12-31. The package is 5.4 MB.
+Measured on 2026-12-31. The package is 9.2 MB with the pictures and 5.4 MB without them.
 
 | Part | In the package | Notes |
 | --- | --- | --- |
+| Pictures of heroes, maps and ranks | 3.8 MB | Not in the repository. Each page loads only the ones it shows |
 | Text reader, English data | 2.9 MB | Trained for all English text, and the app reads only names and numbers |
 | Text reader, engine | 1.5 MB | Stored as text, which compresses worse than the plain file |
 | Hero data | 0.4 MB | 1.5 MB once unpacked |
@@ -22,6 +23,8 @@ Measured on 2026-12-31. The package is 5.4 MB.
 
 | Idea | Saves | Risk |
 | --- | --- | --- |
+| Store the pictures as AVIF | about a third of their 3.8 MB, not measured | Slower to open without a graphics card |
+| Smaller hero scenes, or only for the most played heroes | up to 1.8 MB | Less sharp in a large window |
 | Remove the dictionaries from the English data | up to about 1.5 MB | Names may be read worse. Only keep it if every test picture still reads the same |
 | Ship the text reader's engine as a plain `.wasm` file | about 0.5 MB | Overwolf has to allow loading it. Untested |
 | Read numbers with the app's own digit shapes everywhere, and names by matching pictures | up to 4.4 MB, the whole text reader | Much work, and new hero names would need new pictures |
@@ -55,9 +58,10 @@ These matter most, because they compete with the game.
 
 ## Rules for new work
 
-- The desktop window has no graphics card to help it. Glows and rays are drawn once and never move, and animations run
+- The desktop window has no graphics card to help it. Pictures, glows and patterns are drawn once and never move, and animations run
   once when something opens. Nothing moves while the player is in a match.
-- Pictures made for the app are drawn in code or as SVG. Photos would be WebP or AVIF, at the size they're shown.
+- Icons and patterns are drawn in code or as SVG. Pictures are WebP or AVIF, at about the size they're shown, and the
+  app has to work without them.
 - One library for each job. A new one has to say what it adds to the size and what it replaces.
 
 ## Done
@@ -67,4 +71,5 @@ These matter most, because they compete with the game.
 | 2026-12-31 | Release builds without source maps | Code about a third of the size |
 | 2026-12-31 | anime.js in place of Motion, and own charts in place of Recharts | Desktop code from 971 KB to 470 KB |
 | 2026-12-31 | Fonts of the desktop window come with the app, only the 3 styles in use | 68 KB, and works offline |
+| 2026-12-31 | Removed Zdog together with the 3D gem | Desktop code from 470 KB to 451 KB |
 | 2026-12-31 | Removed the template's wolf picture and background | 34 KB |
