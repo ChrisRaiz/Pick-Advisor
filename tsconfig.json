@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "es2017",
-    "module": "none",
+    "module": "esnext",
     "sourceMap": true,
     "outDir": "./dist",
     "moduleResolution": "node",
@@ -9,6 +9,8 @@
     "strict": true,
     "noImplicitAny": false,
     "strictNullChecks": false,
+    "useUnknownInCatchVariables": false,
+    "jsx": "react-jsx",
     "skipLibCheck": true,
     "types": [
       "@overwolf/types"

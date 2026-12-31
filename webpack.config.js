@@ -3,9 +3,10 @@ const
     HtmlWebpackPlugin = require('html-webpack-plugin'),
     CopyPlugin = require("copy-webpack-plugin"),
     { CleanWebpackPlugin } = require('clean-webpack-plugin'),
+    MiniCssExtractPlugin = require('mini-css-extract-plugin'),
     OverwolfPlugin = require('./overwolf.webpack');
 
-module.exports = env => ({
+module.exports = (env, { mode }) => ({
     entry: {
         background: './src/windows/background/background.ts',
         desktop: './src/windows/desktop/desktop.ts',
@@ -15,25 +16,39 @@ module.exports = env => ({
         pointer: './src/windows/guide/pointer.ts',
         marks: './src/windows/guide/marks.ts'
     },
-    devtool: 'inline-source-map',
+    // Source maps would triple the size of a release
+    devtool: mode === 'production' ? false : 'inline-source-map',
+    // The app loads from disk, so webpack's limits for websites don't apply
+    performance: { hints: false },
     module: {
         rules: [
             {
-                test: /\.ts?$/,
+                test: /\.tsx?$/,
                 use: 'ts-loader',
                 exclude: /node_modules/
+            },
+            {
+                test: /\.css$/,
+                use: [
+                    MiniCssExtractPlugin.loader,
+                    'css-loader',
+                    { loader: 'postcss-loader', options: { postcssOptions: { plugins: ['@tailwindcss/postcss'] } } }
+                ]
             }
         ]
     },
     resolve: {
-        extensions: ['.ts', '.js']
+        extensions: ['.tsx', '.ts', '.js']
     },
     output: {
       path: path.resolve(__dirname, 'dist/'),
-      filename: 'js/[name].js'
+      filename: 'js/[name].js',
+      // Pages sit at the top of dist, and load later parts from there
+      publicPath: ''
     },
     plugins: [
         new CleanWebpackPlugin,
+        new MiniCssExtractPlugin({ filename: 'css/[name].css' }),
         new CopyPlugin({
             patterns: [
                 { from: "public", to: "./" },
