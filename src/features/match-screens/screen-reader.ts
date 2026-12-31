@@ -3,8 +3,10 @@ import { createWorker } from 'tesseract.js';
 import type { Worker } from 'tesseract.js';
 import { loadBaseline } from '../advice/baseline';
 import type { Notice } from '../../lib/notice';
-import { kHeight, kWidth, menuReader, readFinalScore } from '../career-import/career-pages';
-import type { Area, ReadScreen, ScreenInfo, TakePicture } from '../career-import/career-pages';
+import { kHeight, kWidth } from '../../lib/picture';
+import type { Area, TakePicture } from '../../lib/picture';
+import { menuReader, readFinalScore } from './match-screens';
+import type { ReadScreen, ScreenInfo } from './match-screens';
 import { isScreenReadingOn } from './screen-settings';
 import { scoreFits } from '../../lib/screen-text';
 

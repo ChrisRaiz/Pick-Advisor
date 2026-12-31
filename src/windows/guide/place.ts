@@ -1,6 +1,6 @@
-import { kHeight, kWidth } from '../../features/career-import/career-pages';
+import { kHeight, kWidth } from '../../lib/picture';
 
-// Sizes and moves this window. The place is for a 1920x1080 picture, like everything in screens.ts.
+// Sizes and moves this window. The place is for a 1920x1080 picture, like everything in picture.ts.
 // Overwolf otherwise keeps the size the window had the last time, even after an update.
 export function placeWindow(x: number, y: number, width: number, height: number, game: GameSize): number {
   const scale = game.logicalHeight / kHeight;

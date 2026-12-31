@@ -1,4 +1,3 @@
-import type { SeasonStats } from '../career-import/hero-stats';
 import type { Baseline } from '../advice/predict';
 import type { HeroResult } from '../advice/tailoring';
 import type { Weights } from '../advice/weights';
@@ -11,6 +10,18 @@ export const kRanks = [
 export const kLadders = ['Tank', 'Damage', 'Support', 'Open Queue'];
 
 export type Career = Record<string, { games: number, wins: number }>;
+
+// One hero in one season
+export interface HeroStat {
+  minutes: number;
+  games: number;
+  won: number;
+  lost: number;
+  // Per 10 minutes by stat, in seconds for times. Accuracies are percentages of the whole season.
+  averages: Record<string, number>;
+}
+
+export type SeasonStats = Record<string, Record<string, HeroStat>>;
 
 // The player's setup answers. They stay on this PC.
 export interface Profile {

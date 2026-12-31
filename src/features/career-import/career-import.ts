@@ -1,8 +1,8 @@
 import { HeroStats, optionIn } from './hero-stats';
-import type { HeroPage, PageToRead, SeasonStats, StatMark } from './hero-stats';
-import type { Career } from '../profile/profile';
+import type { HeroPage, PageToRead, StatMark } from './hero-stats';
+import type { Career, SeasonStats } from '../profile/profile';
 import { closestName } from '../../lib/screen-text';
-import type { Area } from './career-pages';
+import type { Area } from '../../lib/picture';
 
 // Both are sorted highest first, so nothing below the first zero matters
 export const kLists = ['Games Won', 'Win Percentage'];

@@ -1,6 +1,7 @@
+import type { HeroStat, SeasonStats } from '../profile/profile';
 import type { Menu } from './career-import';
 import { closestName } from '../../lib/screen-text';
-import type { Area } from './career-pages';
+import type { Area } from '../../lib/picture';
 
 // One row of a hero's Statistics page. The name is empty for stats that aren't used, such as a
 // hero's own abilities. Time played is in minutes.
@@ -29,18 +30,6 @@ export interface PageToRead {
   hero: string;
   wins: number;
 }
-
-// One hero in one season
-export interface HeroStat {
-  minutes: number;
-  games: number;
-  won: number;
-  lost: number;
-  // Per 10 minutes by stat, in seconds for times. Accuracies are percentages of the whole season.
-  averages: Record<string, number>;
-}
-
-export type SeasonStats = Record<string, Record<string, HeroStat>>;
 
 const kTotals = ['Time Played', 'Games Played', 'Games Won', 'Games Lost'];
 const kAccuracies = ['Weapon Accuracy', 'Critical Hit Accuracy'];

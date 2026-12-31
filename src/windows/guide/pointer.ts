@@ -1,6 +1,6 @@
 import { OWGames } from '@overwolf/overwolf-api-ts';
 import { guideStep, onGuideStep } from '../../features/career-import/career-state';
-import { kHeight, kWidth } from '../../features/career-import/career-pages';
+import { kHeight, kWidth } from '../../lib/picture';
 import { placeWindow } from './place';
 
 const kGap = 8;
