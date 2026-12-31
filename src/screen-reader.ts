@@ -4,7 +4,7 @@ import type { Worker } from 'tesseract.js';
 import { loadBaseline } from './baseline';
 import type { Notice } from './notice';
 import { kHeight, kWidth, menuReader, readFinalScore } from './screens';
-import type { Area, ReadScreen, ScreenInfo } from './screens';
+import type { Area, ReadScreen, ScreenInfo, TakePicture } from './screens';
 import { isScreenReadingOn } from './screen-settings';
 import { scoreFits } from './screen-text';
 
@@ -61,6 +61,9 @@ async function takePicture(area: Area): Promise<HTMLImageElement> {
   ));
 }
 
+// Reads one picture for the career import, and tells whether its page is showing
+export type ReadImport = (worker: Worker, take: TakePicture) => Promise<boolean>;
+
 // Reads what the game shows but Overwolf doesn't report: the map vote, bans and final score.
 // Everything runs on this PC.
 export class ScreenReader {
@@ -72,6 +75,8 @@ export class ScreenReader {
   // The player has been asked to stay in the game
   private _waiting = false;
   private _hasBans = false;
+  private _inMatch = false;
+  private _import: ReadImport | null = null;
 
   constructor(onRead: (info: ScreenInfo) => void, onNotice: (notice: Notice) => void) {
     this._onRead = onRead;
@@ -84,7 +89,10 @@ export class ScreenReader {
     const outcome = info?.match_info?.match_outcome;
 
     if (state) {
-      this.setInMenus(!['loading_screen_start', 'loading_screen_end', 'match_in_progress'].includes(state));
+      const inMatch = ['loading_screen_start', 'loading_screen_end', 'match_in_progress'].includes(state);
+
+      this.setInMenus(!inMatch);
+      this._inMatch = inMatch;
     }
 
     if (outcome) {
@@ -92,10 +100,25 @@ export class ScreenReader {
     }
   }
 
+  public get inMatch() {
+    return this._inMatch;
+  }
+
+  // Reads the career pages too while in menus, until called with null
+  public setImport(read: ReadImport | null) {
+    this._import = read;
+
+    // The game reports no state when it opens on the main menu
+    if (read && !this._inMatch) {
+      this.setInMenus(true);
+    }
+  }
+
   // Call when the game closes
   public stop() {
     this._run = null;
     this._inMenus = false;
+    this._inMatch = false;
     this.release(this._hasBans ? 'done' : 'missed');
     this._hasBans = false;
   }
@@ -139,7 +162,11 @@ export class ScreenReader {
     }
 
     this.watch(async (worker, take) => {
-      const info = await read(worker, take);
+      if (this._import && await this._import(worker, take)) {
+        return {};
+      }
+
+      const info = isScreenReadingOn() ? await read(worker, take) : null;
 
       if (info) {
         lastSeen = Date.now();
@@ -198,7 +225,7 @@ export class ScreenReader {
     while (this._run === run && Date.now() < endsAt) {
       let showing = false;
 
-      if (isScreenReadingOn()) {
+      if (isScreenReadingOn() || this._import) {
         try {
           worker = worker || await createWorker('eng', 1, {
             workerPath: 'ocr/worker.min.js',
@@ -229,7 +256,7 @@ export class ScreenReader {
         }
       }
 
-      await wait(showing ? kFastPauseMs : pause);
+      await wait(showing || this._import ? kFastPauseMs : pause);
     }
 
     worker?.terminate();

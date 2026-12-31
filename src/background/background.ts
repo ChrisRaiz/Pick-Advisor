@@ -10,6 +10,7 @@ import { kHotkeys, kWindowNames, kGameClassIds, kGamesFeatures } from "../consts
 import { toggleCapture } from "../capture";
 import { MatchRecorder } from "../match-log";
 import { saveMatch } from "../match-store";
+import { CareerGuide } from "../career-guide";
 import { hideNotice, showNotice } from "../notice";
 import { ScreenReader } from "../screen-reader";
 
@@ -36,6 +37,10 @@ class BackgroundController {
     showNotice
   );
 
+  private _guide = new CareerGuide(this._reader, () => {
+    this._windows[kWindowNames.desktop].restore();
+  });
+
   private constructor() {
     // Populating the background controller's window dictionary
     this._windows[kWindowNames.desktop] = new OWWindow(kWindowNames.desktop);
@@ -47,6 +52,7 @@ class BackgroundController {
         onInfoUpdates: info => {
           this._recorder.info(info, Date.now());
           this._reader.info(info);
+          this._guide.update();
         },
         onNewEvents: e => e.events.forEach(
           event => this._recorder.event(event.name, event.data, Date.now())
@@ -123,9 +129,11 @@ class BackgroundController {
 
     if (info.isRunning) {
       this._gameEvents.start();
+      this._guide.setGame(true);
       this._windows[kWindowNames.inGame].restore();
     } else {
       this._gameEvents.stop();
+      this._guide.setGame(false);
       this._reader.stop();
       hideNotice();
       this._recorder.stop();

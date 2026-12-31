@@ -84,6 +84,51 @@
           "height": 72
         }
       },
+      "guide": {
+        "file": "guide.html",
+        "in_game_only": true,
+        "clickthrough": false,
+        "ignore_keyboard_events": true,
+        "disable_restore_animation": true,
+        "topmost": true,
+        "resizable": false,
+        "transparent": true,
+        "override_on_update": true,
+        "size": {
+          "width": 340,
+          "height": 440
+        }
+      },
+      "pointer": {
+        "file": "pointer.html",
+        "in_game_only": true,
+        "clickthrough": true,
+        "ignore_keyboard_events": true,
+        "disable_restore_animation": true,
+        "topmost": true,
+        "resizable": false,
+        "transparent": true,
+        "override_on_update": true,
+        "size": {
+          "width": 360,
+          "height": 130
+        }
+      },
+      "marks": {
+        "file": "marks.html",
+        "in_game_only": true,
+        "clickthrough": true,
+        "ignore_keyboard_events": true,
+        "disable_restore_animation": true,
+        "topmost": true,
+        "resizable": false,
+        "transparent": true,
+        "override_on_update": true,
+        "size": {
+          "width": 586,
+          "height": 580
+        }
+      },
       "in_game": {
         "file": "in_game.html",
         "in_game_only": true,

@@ -10,7 +10,10 @@ module.exports = env => ({
         background: './src/background/background.ts',
         desktop: './src/desktop/desktop.ts',
         in_game: './src/in_game/in_game.ts',
-        notice: './src/notice_window/notice.ts'
+        notice: './src/notice_window/notice.ts',
+        guide: './src/guide_window/guide.ts',
+        pointer: './src/guide_window/pointer.ts',
+        marks: './src/guide_window/marks.ts'
     },
     devtool: 'inline-source-map',
     module: {
@@ -59,6 +62,21 @@ module.exports = env => ({
             template: './src/notice_window/notice.html',
             filename: path.resolve(__dirname, './dist/notice.html'),
             chunks: ['notice']
+        }),
+        new HtmlWebpackPlugin({
+            template: './src/guide_window/guide.html',
+            filename: path.resolve(__dirname, './dist/guide.html'),
+            chunks: ['guide']
+        }),
+        new HtmlWebpackPlugin({
+            template: './src/guide_window/pointer.html',
+            filename: path.resolve(__dirname, './dist/pointer.html'),
+            chunks: ['pointer']
+        }),
+        new HtmlWebpackPlugin({
+            template: './src/guide_window/marks.html',
+            filename: path.resolve(__dirname, './dist/marks.html'),
+            chunks: ['marks']
         }),
         new OverwolfPlugin(env)
     ]
