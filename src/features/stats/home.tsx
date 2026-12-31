@@ -12,7 +12,7 @@ import { Portrait } from '../../components/portrait';
 import { RoleIcon } from '../../components/role-icon';
 import { Tab, TabList, Tabs } from '../../components/tabs';
 import { useAnimation } from '../../lib/animate';
-import { heroScene, rankEmblem } from '../../lib/art';
+import { rankEmblem } from '../../lib/art';
 import { cn } from '../../lib/cn';
 import { kRankNames, kRankRoles, rankNow, rankValue } from '../profile/ranks';
 import { findings, findingText, rankRows, shownSeason } from './compare';
@@ -44,7 +44,7 @@ const Findings = ({ title, look, list, others, roles, empty }: {
           const [amount, ...rest] = findingText(finding).split(' ');
 
           return (
-            <li key={finding.hero + finding.name} className="flex items-center gap-3.5 border border-line/60 bg-page/35 pr-3">
+            <li key={finding.hero + finding.name} className="group flex items-center gap-3.5 border border-line/60 bg-page/35 pr-3 transition hover:translate-x-1.5 hover:border-accent hover:bg-raised">
               <Portrait hero={finding.hero} role={roles[finding.hero]} className="h-14 w-14 rounded-none" />
               <span className={`display w-16 shrink-0 text-right text-3xl ${look}`}>{amount}</span>
               <span className="text-[15px] leading-snug text-text">
@@ -60,7 +60,7 @@ const Findings = ({ title, look, list, others, roles, empty }: {
 );
 
 const Tile = ({ label, value, note, children }: { label: string, value: ReactNode, note: ReactNode, children?: ReactNode }) => (
-  <div className="rise panel flex items-center gap-3 px-5 py-4">
+  <div className="rise panel group flex items-center gap-3 px-5 py-4">
     <div className="min-w-0 flex-1 self-start">
       <p className="text-sm text-muted">{label}</p>
       <p className="display mt-1.5 text-[28px] text-text">{value}</p>
@@ -78,7 +78,7 @@ function WinRing({ rate }: { rate: number }) {
   }, [rate]);
 
   return (
-    <svg ref={root} width="68" height="68" viewBox="0 0 68 68" aria-hidden="true" className="shrink-0 -rotate-90">
+    <svg ref={root} width="68" height="68" viewBox="0 0 68 68" aria-hidden="true" className="shrink-0 -rotate-90 transition-transform duration-500 group-hover:rotate-0">
       <circle cx="34" cy="34" r="26" fill="none" stroke="var(--color-line)" strokeWidth="8" />
       <circle className="arc" cx="34" cy="34" r="26" fill="none" stroke="var(--color-accent)" strokeWidth="8" strokeDasharray={kRing} strokeDashoffset={kRing * (1 - rate)} />
       <path d="M2 34h12" stroke="var(--color-text)" strokeWidth="2" />
@@ -102,7 +102,7 @@ function Form({ matches }: { matches: MatchStats[] }) {
         <>
           <ol className="mt-2.5 flex h-7 gap-1">
             {last.map(({ startedAt, result }) => (
-              <li key={startedAt} className={cn('display grid max-w-8 flex-1 -skew-x-6 place-items-center text-lg text-page', kForms[result][1])}>{kForms[result][0]}</li>
+              <li key={startedAt} className={cn('display grid max-w-8 flex-1 -skew-x-6 place-items-center text-lg text-page transition-transform hover:-translate-y-1.5', kForms[result][1])}>{kForms[result][0]}</li>
             ))}
           </ol>
           <p className="mt-2.5 text-[13px] text-muted">{won} won of the last {last.length} recorded</p>
@@ -134,7 +134,7 @@ function Banner({ stats: { profile, roles }, favourite, onImport, onType }: {
           </Tabs>
         )}
         <div className="flex items-center gap-6">
-          {rank && <Picture src={rankEmblem(rank.name)} className="rise h-28 drop-shadow-[0_6px_14px_#000a]" />}
+          {rank && <Picture src={rankEmblem(rank.name)} className="float h-28 drop-shadow-[0_6px_14px_#000a]" />}
           <PageTitle
             note={rank ? high !== undefined && `Season high: ${kRankNames[high]}`
               : profile ? `Import your stats or set your ${ladder} rank in Setup.`
@@ -183,7 +183,7 @@ export function Home({ stats, onImport, onType, onMatches, onHero }: {
 
   return (
     <>
-      <Backdrop src={heroScene(played[0]?.name || kWelcome)} />
+      <Backdrop hero={played[0]?.name || kWelcome} />
       <div className="relative flex flex-col gap-7">
         <Banner stats={stats} favourite={played[0]} onImport={onImport} onType={onType} />
         {games > 0 && (
@@ -201,7 +201,7 @@ export function Home({ stats, onImport, onType, onMatches, onHero }: {
               )}
             />
             <Tile label="Best rank" value={kRankNames[best] || '–'} note={best < 0 ? 'No ranks imported yet' : `Over ${ranks.length} ${ranks.length === 1 ? 'season' : 'seasons'}`}>
-              {best >= 0 && <Picture src={rankEmblem(kRankNames[best])} className="h-14 shrink-0" />}
+              {best >= 0 && <Picture src={rankEmblem(kRankNames[best])} className="h-14 shrink-0 transition-transform duration-300 group-hover:scale-125 group-hover:-rotate-6" />}
             </Tile>
             <Form matches={matches} />
           </div>

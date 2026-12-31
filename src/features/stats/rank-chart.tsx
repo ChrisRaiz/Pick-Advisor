@@ -9,7 +9,7 @@ import { inSeasonOrder, kRankNames, kRankRoles, kTiers, seasonLabel } from '../p
 import type { RankHistory } from '../profile/ranks';
 import type { RankRow } from './compare';
 import { tierColour } from './tier-colour';
-import { useWidth } from './use-width';
+import { useWidth } from '../../lib/use-width';
 
 const kHeight = 460;
 const kPlot = { left: 140, right: 20, bottom: 28 };

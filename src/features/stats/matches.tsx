@@ -3,7 +3,6 @@ import { Card, Note } from '../../components/card';
 import { CountUp } from '../../components/count-up';
 import { DataTable } from '../../components/data-table';
 import { PageTitle } from '../../components/page-title';
-import { mapPicture } from '../../lib/art';
 import type { Stats } from './load-stats';
 import { MatchList } from './match-list';
 import { groupMatches, timeOfDay } from './match-stats';
@@ -61,7 +60,7 @@ export function Matches({ matches, roles }: Stats) {
 
   return (
     <>
-      <Backdrop src={mapPicture(matches[matches.length - 1]?.map || kFirstMap)} isDim />
+      <Backdrop map={matches[matches.length - 1]?.map || kFirstMap} isDim />
       <div className="relative flex flex-col gap-7">
         <div className="flex min-h-[190px] items-end justify-between gap-6">
           <PageTitle note="Every ranked match you play with Pick Advisor open is recorded on this PC and shows here.">Matches</PageTitle>

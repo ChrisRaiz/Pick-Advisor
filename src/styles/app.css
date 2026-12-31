@@ -64,6 +64,12 @@
     outline-offset: 2px;
   }
 
+  /* Animations are off, here or in Windows */
+  [data-still] *, [data-still] *::before, [data-still] *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+
   h1:focus {
     outline: none;
   }
@@ -81,7 +87,8 @@
   }
 }
 
-/* Everything here is drawn once and never moves, since this window has no graphics card to help */
+/* This window has no graphics card to help. What moves here either follows the pointer or is small, and only runs
+   while the player looks at the window (data-watched, see animate.ts). */
 @utility lit-page {
   background:
     radial-gradient(900px 600px at 100% 100%, #2a3f7a55, transparent 70%),
@@ -94,14 +101,6 @@
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='42' height='72.74'%3E%3Cpath d='M21 0v12.12L0 24.25v24.25l21 12.12v12.12M21 12.12l21 12.13M42 48.5L21 60.62M0 24.25L0 48.5' fill='none' stroke='%23b8c8ff' stroke-opacity='.055'/%3E%3C/svg%3E");
 }
 
-/* Clear behind the text on the left, and without an edge where the picture ends */
-@utility scene {
-  mask-image:
-    linear-gradient(to right, transparent 4%, #0005 32%, #000 64%, #000 92%, transparent),
-    linear-gradient(to top, transparent 1%, #0008 34%, #000 62%);
-  mask-composite: intersect;
-}
-
 @utility panel {
   position: relative;
   background:
@@ -110,6 +109,99 @@
   border: 1px solid var(--color-line);
   border-radius: 3px;
   box-shadow: inset 0 1px 0 #ffffff12, 0 14px 30px #00000047;
+  transition: background-size 0.45s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s;
+
+  &:hover {
+    background-size: 100% 2px, auto;
+    border-color: color-mix(in srgb, var(--color-line), var(--color-muted) 35%);
+  }
+}
+
+/* Leans towards the pointer, see tilt.ts */
+@utility tilt {
+  transform: perspective(700px) rotateX(var(--lean-x, 0deg)) rotateY(var(--lean-y, 0deg));
+  transition: transform 0.18s ease-out, border-color 0.2s, box-shadow 0.25s, translate 0.25s;
+
+  &:hover {
+    z-index: 1;
+    translate: 0 -5px;
+    border-color: var(--color-accent);
+    box-shadow: 0 18px 34px #00000080, 0 0 22px color-mix(in srgb, var(--color-accent) 28%, transparent);
+  }
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at var(--light, 50% 0%), #ffffff38, transparent 55%);
+    opacity: 0;
+    transition: opacity 0.25s;
+    pointer-events: none;
+  }
+
+  &:hover::after {
+    opacity: 1;
+  }
+}
+
+/* A streak of light that crosses a button */
+@utility sheen {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 -45%;
+    width: 32%;
+    background: linear-gradient(90deg, transparent, #ffffff70, transparent);
+    transform: skewX(-20deg);
+    pointer-events: none;
+  }
+
+  &:hover::after {
+    left: 115%;
+    transition: left 0.55s ease-out;
+  }
+}
+
+/* A line icon that draws itself again when its button is pointed at */
+@utility redraw {
+  .group:hover & {
+    stroke-dasharray: 1;
+    animation: redraw 0.6s ease-out;
+  }
+}
+
+@keyframes redraw {
+  from { stroke-dashoffset: 1; }
+  to { stroke-dashoffset: 0; }
+}
+
+@utility float {
+  animation: float 3.2s ease-in-out infinite alternate paused;
+
+  [data-watched] & {
+    animation-play-state: running;
+  }
+}
+
+@keyframes float {
+  from { transform: translateY(3px); }
+  to { transform: translateY(-5px) rotate(1.5deg); }
+}
+
+@utility ripple {
+  opacity: 0;
+  animation: ripple 2.8s ease-out infinite paused;
+
+  [data-watched] & {
+    animation-play-state: running;
+  }
+}
+
+@keyframes ripple {
+  from { opacity: 0.9; transform: scale(0.3); }
+  60%, to { opacity: 0; transform: scale(1.7); }
 }
 
 @utility display {

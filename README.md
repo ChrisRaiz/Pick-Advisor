@@ -31,7 +31,7 @@ Changing the app name or author in `public/manifest.json` can stop the unpacked 
 
 ## Project layout
 
-- `public/`: manifest, icons, images and CSS. Pictures of heroes, maps and ranks go in `public/art/`. They aren't in
+- `public/`: manifest, icons, images and CSS. Pictures and clips of heroes, maps and ranks go in `public/art/`. They aren't in
   the repository, and the app shows plain colours without them
 - `src/windows/`: one folder per Overwolf window; `background` starts the app and decides which others to show
 - `src/features/advice/`: predictions, swaps and perks

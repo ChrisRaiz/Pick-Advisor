@@ -3,9 +3,9 @@ import { CountUp } from '../../components/count-up';
 import { DataTable } from '../../components/data-table';
 import { PageTitle } from '../../components/page-title';
 import { Backdrop } from '../../components/backdrop';
+import { Clip } from '../../components/clip';
 import { Portrait } from '../../components/portrait';
 import { RoleIcon } from '../../components/role-icon';
-import { heroScene } from '../../lib/art';
 import { cn } from '../../lib/cn';
 import { inSeasonOrder, seasonLabel } from '../profile/ranks';
 import { kFewestGames, shownSeason } from './compare';
@@ -76,28 +76,31 @@ export function Heroes({ stats: { heroes, profile, roles }, chosen, onChoose }: 
 
   return (
     <>
-      <Backdrop src={heroScene(name)} />
+      <Backdrop hero={name} />
       <div className="relative grid grid-cols-[264px_1fr] items-start gap-8">
-        <ul aria-label="Your heroes, most played first" className="rise panel flex flex-col p-1.5">
-          {names.map(hero => (
-            <li key={hero}>
-              <button
-                type="button" aria-pressed={hero === name} onClick={() => onChoose(hero)}
-                className={cn(
-                  'flex w-full items-center gap-3 border-l-[3px] border-transparent p-1.5 pr-3 text-left transition-colors focus-visible:-outline-offset-2',
-                  hero === name ? 'border-accent bg-linear-to-r from-accent/30 to-transparent' : 'hover:bg-raised'
-                )}
-              >
-                <Portrait hero={hero} role={roles[hero]} className="h-12 w-12" />
-                <span className="min-w-0 flex-1">
-                  <span className="display block truncate text-xl text-text">{hero}</span>
-                  <span className="mt-1 block text-[13px] text-muted tabular-nums">{career[hero]?.games ? `${career[hero].games} games` : 'No ranked games'}</span>
-                </span>
-                <RoleIcon role={roles[hero]} size={14} />
-              </button>
-            </li>
-          ))}
-        </ul>
+        <div className="flex flex-col gap-4">
+          <ul aria-label="Your heroes, most played first" className="rise panel flex flex-col p-1.5">
+            {names.map(hero => (
+              <li key={hero}>
+                <button
+                  type="button" aria-pressed={hero === name} onClick={() => onChoose(hero)}
+                  className={cn(
+                    'group flex w-full items-center gap-3 border-l-[3px] border-transparent p-1.5 pr-3 text-left transition-all hover:pl-3 focus-visible:-outline-offset-2',
+                    hero === name ? 'border-accent bg-linear-to-r from-accent/30 to-transparent' : 'hover:bg-raised'
+                  )}
+                >
+                  <Portrait hero={hero} role={roles[hero]} className="h-12 w-12" />
+                  <span className="min-w-0 flex-1">
+                    <span className="display block truncate text-xl text-text">{hero}</span>
+                    <span className="mt-1 block text-[13px] text-muted tabular-nums">{career[hero]?.games ? `${career[hero].games} games` : 'No ranked games'}</span>
+                  </span>
+                  <RoleIcon role={roles[hero]} size={14} />
+                </button>
+              </li>
+            ))}
+          </ul>
+          <Clip hero={name} className="aspect-4/5 w-full rounded-[3px] border border-line" />
+        </div>
         <div key={name} className="flex min-w-0 flex-col gap-5">
           <div className="flex min-h-[270px] flex-col justify-end gap-6 pb-2">
             <PageTitle><span className="flex items-center gap-5 text-8xl"><RoleIcon role={roles[name]} size={44} />{name}</span></PageTitle>

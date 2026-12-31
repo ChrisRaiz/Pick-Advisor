@@ -14,7 +14,7 @@ export const HeroTile = ({ hero, role, isOn, onToggle, children }: {
       style={{ background: `linear-gradient(160deg, color-mix(in srgb, ${kRoleColours[role]} ${isOn ? 80 : 30}%, var(--color-page)), var(--color-page))` }}
     >
       <input type="checkbox" className="absolute top-2 right-2 z-10 h-[18px] w-[18px] accent-accent outline-none" checked={isOn} onChange={onToggle} />
-      <Picture src={heroPortrait(hero)} className={cn('absolute inset-0 h-full w-full object-cover object-top transition-opacity', !isOn && 'opacity-60 group-hover:opacity-100')} />
+      <Picture src={heroPortrait(hero)} className={cn('absolute inset-0 h-full w-full object-cover object-top transition duration-300 group-hover:scale-110', !isOn && 'opacity-60 group-hover:opacity-100')} />
       <span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-14 bg-linear-to-t from-page to-transparent" />
       <span className="display absolute inset-x-2 bottom-1.5 truncate pr-1 text-[17px] text-text">{hero}</span>
     </label>

@@ -9,7 +9,6 @@ import { numberText } from '../../features/career-import/career-import';
 import type { GuideStep } from '../../features/career-import/career-import';
 import { sendImportCommand } from '../../features/career-import/career-state';
 import type { ImportStatus } from '../../features/career-import/career-state';
-import { mapPicture } from '../../lib/art';
 import { cn } from '../../lib/cn';
 
 const kWaiting = 'Open Overwatch and stay in the main menu. The guide continues by itself after a match.';
@@ -178,7 +177,7 @@ function Live({ step }: { step: GuideStep | null }) {
 
 export const ImportPage = ({ status, step, onType }: { status: ImportStatus, step: GuideStep | null, onType: () => void }) => (
   <>
-    <Backdrop src={mapPicture('Numbani')} isDim />
+    <Backdrop map="Numbani" isDim />
     <div className="relative">{status === 'off' ? <Intro onType={onType} /> : <Live step={status === 'running' ? step : null} />}</div>
   </>
 );

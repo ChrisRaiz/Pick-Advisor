@@ -2,6 +2,7 @@ import { Picture } from '../../components/picture';
 import { Portrait } from '../../components/portrait';
 import { mapPicture } from '../../lib/art';
 import { cn } from '../../lib/cn';
+import { tilt } from '../../lib/tilt';
 import type { MatchStats } from './match-stats';
 
 const kResults: Record<string, { text: string, look: string, colour: string }> = {
@@ -46,20 +47,22 @@ const Heroes = ({ heroes, roles }: { heroes: string[], roles: Record<string, str
 export const MatchCards = ({ matches, roles }: Props) => (
   <ul className="grid grid-cols-4 gap-4">
     {[...matches].reverse().map(match => (
-      <li key={match.startedAt} className="rise relative h-52 overflow-hidden rounded-[3px] border border-line bg-raised">
-        {match.map && <Picture src={mapPicture(match.map)} className="absolute inset-0 h-full w-full object-cover" />}
-        <span aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-page from-22% via-page/65 via-52% to-page/5" />
-        <span aria-hidden="true" className={cn('absolute inset-x-0 bottom-0 h-1', (kResults[match.result] || kUnknown).colour)} />
-        <div className="relative flex h-full flex-col justify-between p-4">
-          <div className="flex items-start justify-between"><Result result={match.result} /><Heroes heroes={match.heroes} roles={roles} /></div>
-          <div>
-            <p className="display truncate text-2xl text-text">{match.map || 'Unknown map'}</p>
-            <p className="mt-1 text-[13px] text-text/75">{when(match)}</p>
-            <dl className="mt-2.5 flex gap-5">
-              <Fact value={match.kills} name="Elims" />
-              <Fact value={match.deaths} name="Deaths" />
-              <Fact value={match.assists} name="Assists" />
-            </dl>
+      <li key={match.startedAt} className="rise">
+        <div {...tilt} className="tilt group relative h-52 overflow-hidden rounded-[3px] border border-line bg-raised">
+          {match.map && <Picture src={mapPicture(match.map)} className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-110" />}
+          <span aria-hidden="true" className="absolute inset-0 bg-linear-to-t from-page from-22% via-page/65 via-52% to-page/5" />
+          <span aria-hidden="true" className={cn('absolute inset-x-0 bottom-0 h-1', (kResults[match.result] || kUnknown).colour)} />
+          <div className="relative flex h-full flex-col justify-between p-4">
+            <div className="flex items-start justify-between"><Result result={match.result} /><Heroes heroes={match.heroes} roles={roles} /></div>
+            <div>
+              <p className="display truncate text-2xl text-text">{match.map || 'Unknown map'}</p>
+              <p className="mt-1 text-[13px] text-text/75">{when(match)}</p>
+              <dl className="mt-2.5 flex gap-5">
+                <Fact value={match.kills} name="Elims" />
+                <Fact value={match.deaths} name="Deaths" />
+                <Fact value={match.assists} name="Assists" />
+              </dl>
+            </div>
           </div>
         </div>
       </li>
@@ -70,10 +73,12 @@ export const MatchCards = ({ matches, roles }: Props) => (
 export const MatchList = ({ matches, roles }: Props) => (
   <ul className="flex flex-col gap-2.5">
     {[...matches].reverse().map(match => (
-      <li key={match.startedAt} className="relative flex h-[92px] items-center gap-6 overflow-hidden rounded-[3px] border border-line/70 bg-raised/60 pr-6 pl-8">
-        {match.map && <Picture src={mapPicture(match.map)} className="absolute inset-y-0 left-0 h-full w-[56%] object-cover" />}
+      <li key={match.startedAt} className="group relative flex h-[92px] items-center gap-6 overflow-hidden rounded-[3px] border border-line/70 bg-raised/60 pr-6 pl-8 transition hover:translate-x-1.5 hover:border-muted">
+        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[56%] overflow-hidden">
+          {match.map && <Picture src={mapPicture(match.map)} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-108" />}
+        </span>
         <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[57%] bg-linear-to-r from-page/80 via-page/45 to-[#1a2240]" />
-        <span aria-hidden="true" className={cn('absolute inset-y-0 left-0 w-1.5', (kResults[match.result] || kUnknown).colour)} />
+        <span aria-hidden="true" className={cn('absolute inset-y-0 left-0 w-1.5 transition-all duration-300 group-hover:w-3', (kResults[match.result] || kUnknown).colour)} />
         <div className="relative w-28"><Result result={match.result} /></div>
         <div className="relative min-w-0 flex-1 [text-shadow:0_1px_6px_#000c]">
           <p className="display truncate text-3xl text-text">{match.map || 'Unknown map'}</p>

@@ -9,7 +9,6 @@ import { loadMatches } from '../../features/match-log/match-store';
 import { mapOf, recordingFile } from '../../features/match-log/recording';
 import { isScreenReadingOn, setScreenReading } from '../../features/match-screens/screen-settings';
 import { isAnimationOn, setAnimation } from '../../lib/animate';
-import { mapPicture } from '../../lib/art';
 
 function writeFile(path: string, content: string): Promise<void> {
   return new Promise((resolve, reject) => overwolf.io.writeFileContents(
@@ -63,7 +62,7 @@ export function SettingsPage({ hasProfile, onDelete }: { hasProfile: boolean, on
 
   return (
     <>
-      <Backdrop src={mapPicture('Rialto')} isDim />
+      <Backdrop map="Rialto" isDim />
       <div className="relative flex flex-col gap-6">
         <PageTitle note="Everything Pick Advisor knows is stored on this PC, and nothing is sent anywhere.">Settings</PageTitle>
         <Card title="How it works">
@@ -72,7 +71,8 @@ export function SettingsPage({ hasProfile, onDelete }: { hasProfile: boolean, on
             for them. The pictures are never saved and never leave this PC.
           </Switch>
           <Switch label="Animations" checked={isMoving} onChange={on => { setAnimation(on); setMoving(on); }}>
-            Pages and charts move once when they open. The Windows setting for less motion turns them off as well.
+            Heroes, backgrounds and whatever you point at move. It all stops while you use another program, so it takes
+          nothing from your matches. The Windows setting for less motion turns it off as well.
           </Switch>
         </Card>
         <div className="grid grid-cols-2 gap-5">

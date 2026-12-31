@@ -14,7 +14,7 @@ import { kLadders, kRanks, loadProfile, saveProfile, withImport } from '../../fe
 import type { Profile } from '../../features/profile/profile';
 import { formFrom, profileFrom } from '../../features/profile/profile-form';
 import { kRankRoles, withoutGaps } from '../../features/profile/ranks';
-import { mapPicture, rankEmblem } from '../../lib/art';
+import { rankEmblem } from '../../lib/art';
 import { cn } from '../../lib/cn';
 import { RankCheck, ranksToCheck } from './rank-check';
 
@@ -92,7 +92,7 @@ export function SetupPage({ profile, roles, read, onClosed }: {
   return (
     <form noValidate onSubmit={save} className="flex h-full flex-col">
       <div className="weave relative min-h-0 flex-1 overflow-y-auto px-8 py-7">
-        <Backdrop src={mapPicture("King's Row")} isDim />
+        <Backdrop map="King's Row" isDim />
         <div className="relative mx-auto flex max-w-[1360px] flex-col gap-5">
           <PageTitle
             note={read ? importNote(read) : "Everything here is optional and helps the advice fit you sooner. It's saved only on this PC and isn't sent anywhere."}

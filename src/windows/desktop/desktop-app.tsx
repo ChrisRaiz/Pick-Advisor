@@ -34,12 +34,14 @@ const Rail = ({ page, busy, onOpen }: { page: Page, busy: Partial<Record<Page, s
       <button
         key={name} type="button" aria-current={name === page ? 'page' : undefined} onClick={() => onOpen(name)}
         className={cn(
-          'relative flex flex-col items-center gap-1.5 overflow-hidden py-3 text-[13px] font-semibold transition-colors focus-visible:-outline-offset-2',
+          'group relative flex flex-col items-center gap-1.5 overflow-hidden py-3 text-[13px] font-semibold transition-colors focus-visible:-outline-offset-2',
           name === page ? 'bg-linear-to-r from-accent/35 to-accent/5 text-text' : 'text-muted hover:bg-raised/60 hover:text-text', name === 'Settings' && 'mt-auto mb-4'
         )}
       >
         {name === page && <span className="absolute inset-y-0 -left-1.5 w-3 -skew-x-6 bg-accent" />}
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true"><path d={kPages[name]} /></svg>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true" className="transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:scale-112">
+          <path d={kPages[name]} pathLength={1} className="redraw" />
+        </svg>
         {name}
         {busy[name] && <span role="img" aria-label={busy[name]} className="absolute top-2.5 right-5 h-2.5 w-2.5 rotate-45 bg-accent" />}
       </button>
