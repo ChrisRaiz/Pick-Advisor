@@ -57,3 +57,12 @@ test('splits the day in four', () => {
   assert.deepEqual([4, 5, 11, 12, 17, 21, 22, 0].map(at),
     ['Night', 'Morning', 'Morning', 'Afternoon', 'Evening', 'Evening', 'Night', 'Night']);
 });
+
+test('counts only the rounds, without their setup time, like the game does', () => {
+  // The rounds of a recorded match on Oasis, which the game's own page gives 13:38 of play time
+  const round = (start, end) => [{ t: start * 1000, name: 'round_start', value: '' }, { t: end * 1000, name: 'round_end', value: '' }];
+  const recorded = match([me(25000, 'VENDETTA', { damage: 11360 }), ...round(26, 337), ...round(338, 631), ...round(632, 965)],
+    { endedAt: startedAt + 972000 });
+  const [{ minutes }] = matchStats([recorded], heroes, modes);
+  assert.ok(Math.abs(minutes - (13 + 38 / 60)) < 0.05, `${minutes}`);
+});

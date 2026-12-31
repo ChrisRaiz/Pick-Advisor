@@ -30,6 +30,18 @@ export interface Group {
   damage: number;
 }
 
+// Before each round the players can't fight yet.
+// shortcut: only checked against the game on a Control map, where it was a second off. Check the other modes.
+const kSetupMs = 40000;
+
+// Minutes spent playing rounds, or nothing if none were recorded
+function roundMinutes({ entries, startedAt, endedAt }: MatchRecord): number {
+  const ends = entries.filter(({ name }) => name === 'round_end').map(({ t }) => t);
+
+  return entries.filter(({ name }) => name === 'round_start').reduce((sum, { t }) =>
+    sum + Math.max(0, (ends.find(end => end > t) ?? endedAt - startedAt) - t - kSetupMs), 0) / 60000;
+}
+
 // Every finished ranked match, oldest first. The game counts each number over the whole match.
 export function matchStats(matches: MatchRecord[], heroes: string[], mapModes: Record<string, string>): MatchStats[] {
   return matches.flatMap(match => {
@@ -48,7 +60,7 @@ export function matchStats(matches: MatchRecord[], heroes: string[], mapModes: R
     return [{
       startedAt: match.startedAt, map, mode: mapModes[map], hero: played[0], heroes: played,
       result: last(({ name }) => name === 'match_outcome'),
-      minutes: minutes.reduce((sum, [, count]) => sum + count, 0),
+      minutes: roundMinutes(match) || minutes.reduce((sum, [, count]) => sum + count, 0),
       kills: own.kills, deaths: own.deaths, assists: own.assists, damage: own.damage, healing: own.healed,
       mitigation: own.mitigated
     }];
