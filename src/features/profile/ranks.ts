@@ -46,3 +46,23 @@ export function rankOf(
 
   return ['Grandmaster', 'Champion'].includes(tier) ? 'Grandmaster+' : tier;
 }
+
+// The rank to show for a role. A typed tier has no division, so it counts from its lowest.
+export function rankNow(
+  profile: { ranks: Record<string, string>, seasonRanks?: RankHistory } | null, role: string
+): { name: string, value: number } | undefined {
+  const exact = profile?.seasonRanks?.current?.[role]?.final;
+  const name = exact || profile?.ranks[role];
+
+  return name ? { name, value: rankValue(exact) ?? kTiers.indexOf(name.replace('+', '')) * 5 } : undefined;
+}
+
+// Leaves out ranks without a value, then roles and seasons without any
+export function withoutGaps(history: RankHistory): RankHistory {
+  const full = <T extends object>(all: Record<string, T>) =>
+    Object.fromEntries(Object.entries(all).filter(([, one]) => Object.keys(one).length));
+
+  return full(Object.fromEntries(Object.entries(history).map(([season, roles]) => [season, full(Object.fromEntries(
+    Object.entries(roles).map(([role, ranks]) => [role, Object.fromEntries(Object.entries(ranks).filter(([, rank]) => rank))])
+  ))])));
+}

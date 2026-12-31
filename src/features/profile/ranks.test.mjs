@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { inSeasonOrder, kRankNames, mergeRanks, rankOf, rankValue, seasonLabel } from './ranks.ts';
+import { inSeasonOrder, kRankNames, mergeRanks, rankOf, rankValue, seasonLabel, rankNow, withoutGaps } from './ranks.ts';
 
 test('ranks rise by one for each division', () => {
   assert.equal(kRankNames.length, 45);
@@ -37,4 +37,19 @@ test('compares with the rank the player set, else the one imported for this seas
   assert.equal(rankOf({ ranks: {}, seasonRanks }, 'Support'), 'Grandmaster+', 'the statistics have these together');
   assert.equal(rankOf({ ranks: {}, seasonRanks }, 'Damage'), undefined);
   assert.equal(rankOf(null, 'Damage'), undefined);
+});
+
+test('the rank now is the exact one from the profile, or else the typed tier', () => {
+  const profile = { ranks: { Tank: 'Gold', Support: 'Grandmaster+' }, seasonRanks: { current: { Tank: { final: 'Gold 2' } } } };
+
+  assert.deepEqual(rankNow(profile, 'Tank'), { name: 'Gold 2', value: 13 });
+  assert.deepEqual(rankNow(profile, 'Support'), { name: 'Grandmaster+', value: 35 }, 'the start of the tier');
+  assert.equal(rankNow(profile, 'Damage'), undefined);
+  assert.equal(rankNow(null, 'Tank'), undefined);
+});
+
+test('leaves out ranks without a value, and seasons without a rank', () => {
+  const history = { 13: { Tank: { final: undefined, high: '' } }, current: { Tank: { final: 'Gold 2', high: '' }, Damage: {} } };
+
+  assert.deepEqual(withoutGaps(history), { current: { Tank: { final: 'Gold 2' } } });
 });
