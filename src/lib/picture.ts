@@ -22,6 +22,9 @@ export interface Picture {
   area: Area;
 }
 
+// Red, green and blue, each from 0 to 255
+export type Colour = [red: number, green: number, blue: number];
+
 export const area = (x: number, y: number, width: number, height: number): Area => ({ x, y, width, height });
 
 export const kNamesEnlarged = 2;
@@ -177,6 +180,23 @@ export async function readLines(worker: Worker, picture: HTMLCanvasElement, enla
   )));
 
   return found;
+}
+
+// The average colour of an emblem on its dark background, or nothing if there is none
+export function emblemColour(picture: Picture, part: Area): Colour | undefined {
+  const { data } = cut(picture, part, kUnchanged, false).getContext('2d')
+    .getImageData(0, 0, part.width, part.height);
+  const sum: Colour = [0, 0, 0];
+  let count = 0;
+
+  for (let i = 0; i < data.length; i += 4) {
+    if (Math.max(data[i], data[i + 1], data[i + 2]) > 110) {
+      sum.forEach((_, colour) => { sum[colour] += data[i + colour]; });
+      count++;
+    }
+  }
+
+  return count ? sum.map(value => Math.round(value / count)) as Colour : undefined;
 }
 
 // How much more red than blue. The page behind is blue, and the button is orange.

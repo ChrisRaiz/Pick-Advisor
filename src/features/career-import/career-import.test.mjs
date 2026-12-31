@@ -80,7 +80,7 @@ test('works out games from wins and win rate, and adds the seasons together', ()
     page(kRate, '20265', 'VENDETTA 50%', 'ANA 0%'));
 
   assert.deepEqual(career.result(), {
-    career: { Vendetta: { games: 49 + 12, wins: 36 }, Sierra: { games: 20, wins: 10 } }, unsure: [], hours: {}, stats: {},
+    career: { Vendetta: { games: 49 + 12, wins: 36 }, Sierra: { games: 20, wins: 10 } }, unsure: [], hours: {}, stats: {}, ranks: {},
     zeros: ['Ana', 'Anran', 'Ashe', 'Bastion', 'Emre', 'Reaper', 'Soldier: 76'], hasLastSeason: true
   });
   assert.equal(career.step().title, 'Choose All Modes');
@@ -537,4 +537,62 @@ test('hero pages include heroes with a win rate but no win yet, last', () => {
   twice(career, heroPage('Ashe', 0));
   assert.equal(career.step().title, 'Open Overview');
   assert.equal(career.result().career.Ashe, undefined);
+});
+
+const kGreen = [72, 202, 152];
+const ranked = division => ({ Damage: { final: { division, colour: kGreen }, high: { division, colour: kGreen } } });
+const seasonMenu = (...names) => ({ name: 'season', options: names.map((name, i) => (
+  { name, area: { x: 895, y: 400 + i * 36, width: 280, height: 36 } })) });
+const withRanks = (p, division) => ({ ...p, ranks: division ? ranked(division) : {} });
+
+// Everything needed before the older seasons, with their ranks
+function untilRanks(wantsRanks = true) {
+  const career = new CareerImport(heroes, {}, wantsRanks);
+  return show(career,
+    withRanks(page(kWon, 'current', 'VENDETTA 30', 'EMRE 0'), 3), withRanks(page(kRate, 'current', 'VENDETTA 60%', 'EMRE 0%'), 3),
+    withRanks(page(kWon, '20265', 'VENDETTA 9', 'EMRE 0'), 5), withRanks(page(kRate, '20265', 'VENDETTA 50%', 'EMRE 0%'), 5));
+}
+
+test('reads the rank of every season in the menu, but only when asked to', () => {
+  assert.equal(untilRanks(false).step().title, 'Choose All Modes');
+  assert.deepEqual(untilRanks(false).result().ranks, {});
+
+  const career = untilRanks();
+  assert.equal(career.step().title, 'Open the season menu', 'no other season is known yet');
+  const open = { ...page(kWon, '20265'), menu: seasonMenu('current', 'current', '20265', '20264', '13') };
+  career.read(open);
+  assert.equal(career.step().title, 'Choose Season 4');
+  assert.equal(career.step().target.y, 508);
+
+  career.read(withRanks(page(kWon, '20264', 'ANA 12', 'EMRE 0'), 2));
+  assert.equal(career.step().title, 'Hold still', 'two pictures have to agree');
+  career.read(withRanks(page(kWon, '20264', 'ANA 12', 'EMRE 0'), 2));
+  assert.equal(career.step().title, 'Choose Season 13');
+  assert.deepEqual(career.step().checks.find(({ list }) => list === 'Ranks'),
+    { name: 'Ranks by season', list: 'Ranks', heroes: 3, total: 4, done: false, isActive: true, values: [] });
+
+  show(career, withRanks(page(kWon, '13', 'ANA 40', 'EMRE 0'), 1));
+  assert.equal(career.step().title, 'Choose All Modes');
+
+  const { ranks, career: totals } = career.result();
+  assert.deepEqual(Object.keys(ranks).sort(), ['13', '20264', '20265', 'current']);
+  assert.equal(ranks['20264'].Damage.final.division, 2);
+  assert.deepEqual(Object.keys(totals), ['Vendetta'], 'older seasons add no games');
+});
+
+test('a season without ranks takes more pictures, since the page may still be loading', () => {
+  const career = untilRanks();
+  career.read({ ...page(kWon, '20265'), menu: seasonMenu('current', '20265', '20264') });
+  const empty = withRanks(page(kWon, '20264'), 0);
+  show(career, empty);
+  assert.equal(career.step().title, 'Hold still');
+  show(career, empty, empty);
+  assert.equal(career.step().title, 'Choose All Modes');
+  assert.deepEqual(career.result().ranks['20264'], undefined);
+});
+
+test('the last ranks that two pictures agreed on count', () => {
+  const career = untilRanks();
+  show(career, withRanks(page(kWon, '20265', 'VENDETTA 9', 'EMRE 0'), 1));
+  assert.equal(career.result().ranks['20265'].Damage.final.division, 1);
 });

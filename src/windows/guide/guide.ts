@@ -17,7 +17,7 @@ function show() {
   byId('finish').hidden = !step.canFinish;
   byId('checks').textContent = '';
   // The box is smaller over the Statistics page
-  const checks = step.checks.filter(({ total }) => total || !step.isHeroPage);
+  const checks = step.checks.filter(({ list }) => list === 'Hero pages' || !step.isHeroPage);
 
   byId('checks').append(...checks.map(({ name, heroes, done, isActive, total }) => {
     const item = document.createElement('li');

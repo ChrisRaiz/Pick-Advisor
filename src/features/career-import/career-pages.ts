@@ -1,13 +1,14 @@
 import type { Worker } from 'tesseract.js';
 import { readMinutes, readNumber, readStat } from '../../lib/digits';
 import {
-  area, brightest, brightness, cut, darkness, drawInk, invertBright, kDark, kLine, kNamesEnlarged, kUnchanged, readLines,
-  readText, redness, whiteness
+  area, brightest, brightness, cut, darkness, drawInk, emblemColour, invertBright, kDark, kLine, kNamesEnlarged,
+  kUnchanged, readLines, readText, redness, whiteness
 } from '../../lib/picture';
 import type { Area, Picture, TakePicture } from '../../lib/picture';
 import { alignRows, closestName } from '../../lib/screen-text';
 import { CareerPage, Menu, kHoursList, kListHeight, kLists, seasonOf } from './career-import';
 import { kStatPitch, statName } from './hero-stats';
+import type { SeasonEmblems } from './emblems';
 import type { HeroPage, StatRow } from './hero-stats';
 
 // The Overview page of the Career Profile, captured in one picture so its parts belong together
@@ -46,6 +47,11 @@ const kListEnd = [936, 960].map(y => [area(1864, y, 5, 6), area(1858, y, 3, 6)])
 const kRowPitch = 59.25;
 // Half the height of a name's letters
 const kHalfName = 7;
+// The rank table: the middle of each role's row, and of the emblem in each column. The division stands
+// beside the emblem, dark on white.
+const kRankRows = { Tank: 771, Damage: 826, Support: 881 };
+const kRankColumns = { final: 781, high: 978 };
+const kDivisionEnlarged = 3;
 // The left edge of each menu once it opens, and its options. The edge is dark all the way down,
 // while the page behind it is bright, or has bright gaps between the rows of the list. A menu with
 // few seasons is short.
@@ -134,6 +140,11 @@ export async function readCareerPage(
   page.isCovered = !!page.menu;
   page.isBroken = brightest(picture, kFirstRating) > kNoRating && redness(picture, kLeaderboard) < kOrange;
 
+  // The other menus cover the table
+  if (page.isCompetitive && (!page.menu || page.menu.name === 'list')) {
+    page.ranks = readRanks(picture);
+  }
+
   if (!page.menu && (kLists.includes(list) || (page.isAllModes && list === kHoursList))) {
     page.isAtTop = isBarAt(picture, kScrollBarTop, kBesideScrollBar) || (
       isBarAt(picture, kScrollBarEnd, kBesideScrollBarEnd) && !isBarAt(picture, kBelowScrollBar, kBesideBelow)
@@ -158,6 +169,21 @@ export async function readCareerPage(
   }
 
   return page;
+}
+
+function readRanks(picture: Picture): SeasonEmblems {
+  const ranks: SeasonEmblems = {};
+
+  Object.entries(kRankRows).forEach(([role, y]) => Object.entries(kRankColumns).forEach(([column, x]) => {
+    const division = Number(readStat(darkness(picture, area(x + 15, y - 13, 16, 26), kDivisionEnlarged)));
+    const colour = emblemColour(picture, area(x - 16, y - 14, 26, 28));
+
+    if (division >= 1 && division <= 5 && colour) {
+      ranks[role] = { ...ranks[role], [column]: { division, colour } };
+    }
+  }));
+
+  return ranks;
 }
 
 const move = (part: Area): Area => ({ ...part, x: part.x + kMenusMoved.x, y: part.y + kMenusMoved.y });

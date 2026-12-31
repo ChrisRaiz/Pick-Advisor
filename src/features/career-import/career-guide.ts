@@ -28,8 +28,8 @@ export class CareerGuide {
     setImportStatus('off');
 
     onImportCommand(async command => {
-      if (command === 'start') {
-        await this.start();
+      if (command === 'start' || command === 'startWithRanks') {
+        await this.start(command === 'startWithRanks');
         return;
       }
       if (command === 'finish' && this._import) {
@@ -100,7 +100,7 @@ export class CareerGuide {
     }
   }
 
-  private async start() {
+  private async start(wantsRanks: boolean) {
     try {
       // Every format and rank lists the same heroes
       const { traits } = await loadBaseline('5v5', '');
@@ -111,7 +111,7 @@ export class CareerGuide {
       const roles: Record<string, string> = {};
 
       this._heroes.forEach(hero => { roles[hero] = traits[hero].role; });
-      this._import = new CareerImport(this._heroes, roles);
+      this._import = new CareerImport(this._heroes, roles, wantsRanks);
       this.update();
     } catch (e) {
       console.error('Could not start the import:', e?.message || e);

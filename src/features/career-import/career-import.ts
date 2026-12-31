@@ -1,5 +1,7 @@
 import { HeroStats, optionIn } from './hero-stats';
 import type { HeroPage, PageToRead, StatMark } from './hero-stats';
+import { sameRanks } from './emblems';
+import type { SeasonEmblems } from './emblems';
 import type { Career, SeasonStats } from '../profile/profile';
 import { closestName } from '../../lib/screen-text';
 import type { Area } from '../../lib/picture';
@@ -34,6 +36,8 @@ export interface CareerPage {
   // Whether it's scrolled to its last hero
   isAtBottom?: boolean;
   lines: Line[];
+  // The rank of each role, empty when none could be read
+  ranks?: SeasonEmblems;
   // The menu that is open
   menu?: Menu;
 }
@@ -88,6 +92,8 @@ export interface ImportResult {
   hasLastSeason: boolean;
   // From the hero pages, empty when none were read
   stats: SeasonStats;
+  // By season, empty when the player didn't ask for them
+  ranks: Record<string, SeasonEmblems>;
 }
 
 const kRowHeight = 59;
@@ -211,12 +217,19 @@ export class CareerImport {
   private _page: CareerPage | null = null;
   private _lastSeason: string | undefined;
   private _skipped = false;
+  private _wantsRanks: boolean;
+  // Every season the menu listed
+  private _seasons = new Set<string>();
+  private _ranks = new Map<string, SeasonEmblems>();
+  // The ranks in the last pictures, and how many of those in a row agreed
+  private _shownRanks: { season: string, ranks: SeasonEmblems, count: number } | null = null;
   // Pictures in a row that showed the broken season. One can be a page that is still loading.
   private _broken = 0;
   private _rows: ReadRow[] = [];
 
-  constructor(heroes: string[], roles: Record<string, string> = {}) {
+  constructor(heroes: string[], roles: Record<string, string> = {}, wantsRanks = false) {
     this._heroes = heroes;
+    this._wantsRanks = wantsRanks;
     this._roles = roles;
   }
 
@@ -246,10 +259,13 @@ export class CareerImport {
     this._broken = isBroken ? this._broken + 1 : 0;
     this._rows = [];
 
-    if (page?.isCompetitive && page.season && page.season !== 'current') {
+    if (page?.isCompetitive && page.season && page.season !== 'current' && !this.isPastLastSeason()) {
       this._lastSeason = page.season;
     }
-    if (!isListPage(page) || page.isCovered || isBroken) {
+    if (this._wantsRanks) {
+      this.readRanks(isBroken ? null : page);
+    }
+    if (!isListPage(page) || this.isForRanksOnly(page) || page.isCovered || isBroken) {
       return;
     }
 
@@ -315,7 +331,7 @@ export class CareerImport {
     const lastDone = !!this._lastSeason && this.isSeasonDone(this._lastSeason);
     const hoursDone = this.isSeasonDone(kAllTime);
     const list = isListPage(page) ? this.list(page.season, page.list) : null;
-    const isReading = !!list && (!!list.other || !this.isListDone(page.season, page.list));
+    const isReading = !!list && !this.isForRanksOnly(page) && (!!list.other || !this.isListDone(page.season, page.list));
     const rows = this._skipped ? [] : this._rows.map(({ hero, value, top }) => ({
       hero, value, top, isRead: value ? list.values.get(hero) === value : this.hasZero(list)
     })).filter(({ isRead }) => isRead || isReading);
@@ -325,6 +341,7 @@ export class CareerImport {
       checks: [
         ...this.checks('This season', 'current'),
         ...this.checks(this._lastSeason ? seasonName(this._lastSeason) : 'Last season', this._lastSeason),
+        ...this.rankCheck(),
         ...this.checks('All time', kAllTime),
         ...this.pageCheck()
       ],
@@ -339,28 +356,31 @@ export class CareerImport {
 
       return step(title, text, option || kMenus[name], !!option);
     };
+    const seasonsLeft = this.rankSeasons().filter(season => !this._ranks.has(season));
+    const ranksDone = !this._wantsRanks || (this._seasons.size > 0 && !seasonsLeft.length);
+    const overviewDone = currentDone && lastDone && ranksDone && hoursDone;
     const pages = this.heroPages();
     const hasPagesLeft = pages.some(wanted => !this._stats.isDone(wanted));
 
-    if (this._heroPage && (hasPagesLeft || !(currentDone && lastDone && hoursDone))) {
+    if (this._heroPage && (hasPagesLeft || !overviewDone)) {
       const next = this._stats.step(this._heroPage, pages, this._roles);
 
       return next
         ? { ...step(next.title, next.text, next.target, next.isOption), isReading: !!this.shownPage() }
         : step(
           'Open Overview', currentDone && lastDone
-            ? 'Every hero page is read. All-time Time Played is left, which is optional.'
+            ? 'Every hero page is read. The rest is on this page, and it is optional.'
             : 'The lists there show which heroes you play.', kOverviewTab
         );
     }
-    if (currentDone && lastDone && hoursDone && hasPagesLeft) {
+    if (overviewDone && hasPagesLeft) {
       return step(
         'Open Statistics',
         'This last part is optional. It reads your exact games and averages, one hero at a time. You can press Check my ' +
           'numbers whenever you like.', kStatisticsTab
       );
     }
-    if (currentDone && lastDone && hoursDone) {
+    if (overviewDone) {
       return step('All done', 'Press Check my numbers. Nothing is used until you save.');
     }
     if (!page) {
@@ -420,12 +440,26 @@ export class CareerImport {
       );
     }
 
-    const next = page.season && listsOf(page.season).find(name => !this.isListDone(page.season, name));
+    const next = page.season && !this.isForRanksOnly(page) && listsOf(page.season).find(name => !this.isListDone(page.season, name));
 
     if (next) {
       return choose(`Choose ${next}`, `Open this menu and choose ${next}.`, 'list', option => option === next);
     }
-    if (currentDone && lastDone) {
+    if (currentDone && lastDone && !ranksDone && page.isCompetitive) {
+      if (seasonsLeft.includes(page.season) && !page.menu) {
+        return step('Hold still', 'Reading your rank in this season.');
+      }
+
+      const season = seasonsLeft[0];
+
+      return season
+        ? choose(
+          `Choose ${seasonName(season)}`, 'Open this menu and choose it. Only your rank is read, so no scrolling.',
+          'season', option => option === season
+        )
+        : choose('Open the season menu', 'It shows which seasons there are, for your rank in each.', 'season', () => false);
+    }
+    if (currentDone && lastDone && ranksDone) {
       return choose(
         'Choose All Modes',
         'Open this menu and choose All Modes, at the top. This list is optional. It shows which ' +
@@ -508,8 +542,54 @@ export class CareerImport {
 
     return {
       career, hours, stats, zeros, unsure: Array.from(unsure),
+      ranks: Object.fromEntries(Array.from(this._ranks).filter(([, ranks]) => Object.keys(ranks).length)),
       hasLastSeason: !!this._lastSeason && this.isSeasonDone(this._lastSeason)
     };
+  }
+
+  // Seasons after the last one are only opened for the rank
+  private isPastLastSeason(): boolean {
+    return this._wantsRanks && !!this._lastSeason && this.isSeasonDone(this._lastSeason);
+  }
+
+  private isForRanksOnly(page: CareerPage): boolean {
+    return !!page.isCompetitive && page.season !== 'current' && page.season !== this._lastSeason;
+  }
+
+  private rankSeasons(): string[] {
+    return Array.from(new Set(['current', ...(this._lastSeason ? [this._lastSeason] : []), ...Array.from(this._seasons)]));
+  }
+
+  private readRanks(page: CareerPage | null) {
+    if (page?.menu?.name === 'season') {
+      page.menu.options.forEach(({ name }) => this._seasons.add(name));
+    }
+    if (!page?.isCompetitive || !page.season || !page.ranks) {
+      this._shownRanks = null;
+      return;
+    }
+
+    const { season, ranks } = page;
+    const isSame = this._shownRanks?.season === season && sameRanks(this._shownRanks.ranks, ranks);
+    const count = isSame ? this._shownRanks.count + 1 : 1;
+
+    this._shownRanks = { season, ranks, count };
+
+    // A page that is still loading shows no ranks either
+    if (count >= (Object.keys(ranks).length ? 2 : kTries)) {
+      this._ranks.set(season, ranks);
+    }
+  }
+
+  private rankCheck(): GuideStep['checks'] {
+    const seasons = this.rankSeasons();
+    const count = seasons.filter(season => this._ranks.has(season)).length;
+
+    return this._wantsRanks ? [{
+      name: 'Ranks by season', list: 'Ranks', heroes: count, total: seasons.length,
+      done: this._seasons.size > 0 && count === seasons.length,
+      isActive: !!this._page && !this._page.isAllModes && !!this._page.season && this.isForRanksOnly(this._page), values: []
+    }] : [];
   }
 
   // Every hero known to be played, most wins first, as far as the lists are read. Heroes without a win can
