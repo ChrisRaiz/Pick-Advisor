@@ -176,7 +176,7 @@ function readRanks(picture: Picture): SeasonEmblems {
 
   Object.entries(kRankRows).forEach(([role, y]) => Object.entries(kRankColumns).forEach(([column, x]) => {
     const division = Number(readStat(darkness(picture, area(x + 15, y - 13, 16, 26), kDivisionEnlarged)));
-    const colour = emblemColour(picture, area(x - 16, y - 14, 26, 28));
+    const colour = emblemColour(picture, area(x - 16, y - 10, 16, 20));
 
     if (division >= 1 && division <= 5 && colour) {
       ranks[role] = { ...ranks[role], [column]: { division, colour } };

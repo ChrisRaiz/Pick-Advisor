@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { rankText, sameEmblem, sameRanks } from './emblems.ts';
+import { rankText, sameEmblem, sameRanks, tierOf } from './emblems.ts';
 
 // Measured in pictures of the game, in both columns of the table
-const pale = [[165, 203, 191], [167, 209, 190], [163, 208, 188]];
-const bright = [[71, 195, 150], [82, 198, 156], [62, 206, 149]];
+const pale = [[142, 194, 175], [139, 200, 173], [138, 198, 171]];
+const bright = [[20, 185, 123], [5, 199, 123], [22, 184, 124]];
 
 test('tells emblems apart by colour', () => {
   assert.ok(pale.every(a => pale.every(b => sameEmblem(a, b))));
@@ -12,10 +12,23 @@ test('tells emblems apart by colour', () => {
   assert.ok(pale.every(a => bright.every(b => !sameEmblem(a, b))));
 });
 
-test('names only a tier whose emblem is known', () => {
+test('names the tier whose emblem is closest', () => {
   assert.equal(rankText({ division: 3, colour: bright[1] }), 'Emerald 3');
-  assert.equal(rankText({ division: 4, colour: pale[0] }), undefined, 'the player has to say');
-  assert.equal(rankText({ division: 4, colour: [220, 30, 30] }), undefined);
+  assert.equal(rankText({ division: 4, colour: pale[0] }), 'Platinum 4');
+  assert.equal(rankText({ division: 4, colour: [220, 30, 30] }), undefined, 'the player has to say');
+});
+
+test('tells every tier from the others', () => {
+  // The game's list of tiers, lowest first, measured apart from the rank table
+  const seen = {
+    Bronze: [190, 112, 80], Silver: [176, 179, 183], Gold: [201, 153, 61], Platinum: [137, 197, 171], Emerald: [9, 198, 124],
+    Diamond: [86, 144, 219], Master: [125, 211, 92], Grandmaster: [125, 102, 232], Champion: [181, 111, 230]
+  };
+
+  Object.entries(seen).forEach(([tier, colour]) => {
+    assert.equal(tierOf(colour), tier);
+    assert.equal(tierOf(colour.map(value => value + 12)), tier, `a lighter picture of ${tier}`);
+  });
 });
 
 test('compares ranks by division and emblem, not exact colour', () => {
