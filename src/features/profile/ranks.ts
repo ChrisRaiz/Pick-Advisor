@@ -37,3 +37,12 @@ export function mergeRanks(saved: RankHistory = {}, read: RankHistory): RankHist
 
   return { ...past, ...read };
 }
+
+// The tier to compare the player with in this role
+export function rankOf(
+  profile: { ranks: Record<string, string>, seasonRanks?: RankHistory } | null, role: string
+): string | undefined {
+  const tier = profile?.ranks[role] || profile?.seasonRanks?.current?.[role]?.final?.split(' ')[0];
+
+  return ['Grandmaster', 'Champion'].includes(tier) ? 'Grandmaster+' : tier;
+}

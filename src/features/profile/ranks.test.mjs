@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { inSeasonOrder, kRankNames, mergeRanks, rankValue, seasonLabel } from './ranks.ts';
+import { inSeasonOrder, kRankNames, mergeRanks, rankOf, rankValue, seasonLabel } from './ranks.ts';
 
 test('ranks rise by one for each division', () => {
   assert.equal(kRankNames.length, 45);
@@ -28,4 +28,13 @@ test('a new import replaces the seasons it read and the old current season', () 
 
 test('names seasons so that old and new numbers cannot be confused', () => {
   assert.deepEqual(['20265', '5', 'current'].map(seasonLabel), ['2026 S5', 'S5', 'This season']);
+});
+
+test('compares with the rank the player set, else the one imported for this season', () => {
+  const seasonRanks = { current: { Tank: { final: 'Platinum 4' }, Support: { final: 'Champion 5' } } };
+  assert.equal(rankOf({ ranks: { Tank: 'Gold' }, seasonRanks }, 'Tank'), 'Gold');
+  assert.equal(rankOf({ ranks: {}, seasonRanks }, 'Tank'), 'Platinum');
+  assert.equal(rankOf({ ranks: {}, seasonRanks }, 'Support'), 'Grandmaster+', 'the statistics have these together');
+  assert.equal(rankOf({ ranks: {}, seasonRanks }, 'Damage'), undefined);
+  assert.equal(rankOf(null, 'Damage'), undefined);
 });

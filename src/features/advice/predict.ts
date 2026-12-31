@@ -8,8 +8,8 @@ type Table = Record<string, Record<string, number>>;
 
 // Statistics for one format and rank
 export interface Baseline {
-  // Win and pick rate, in percent
-  heroes: Record<string, { win: number, pick: number }>;
+  // Win and pick rate, in percent, and averages per 10 minutes by stat, named as in the game
+  heroes: Record<string, { win: number, pick: number, per10?: Record<string, number> }>;
   // Points a hero gains on a map, beyond its own strength
   maps: Table;
   // Average map points by mode, for maps without statistics
