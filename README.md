@@ -38,9 +38,13 @@ Changing the app name or author in `public/manifest.json` can stop the unpacked 
 - `src/features/match-log/`: records each match and saves it on the player's PC
 - `src/features/match-screens/`: reads the map vote, bans and final score from the screen
 - `src/features/profile/`: the player's answers, stats and play time
-- `src/features/stats/`: the player's stats page, in React and loaded when it's opened
+- `src/features/stats/`: the Home, Heroes and Matches pages, and the numbers behind them
 - `src/components/`: shared React components
-- `src/styles/`: colours and Tailwind for the React pages
+- `src/styles/`: colours, fonts and Tailwind for the desktop window
 - `src/lib/`: shared tools; `consts.ts` has the game ID, game events and hotkey names, which must match the manifest
 
+The desktop window is built with React. The small windows over the game stay plain TypeScript, to stay out of the game's way.
+
 Windows use features, and features use `components` and `lib`, never the other way around. Tests sit beside the code they check.
+
+[docs/optimization.md](docs/optimization.md) lists what could still be faster or smaller.
