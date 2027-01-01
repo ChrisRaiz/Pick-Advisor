@@ -74,6 +74,16 @@ export class MatchRecorder {
     }
   }
 
+  // What's going on right now: the running or last match, or the vote for the next one. Null before the first.
+  public live(): MatchRecord | null {
+    // These are forgotten once a match begins, so having them means a newer vote
+    const hasVote = !this.isActive() && this._known.has('map_options');
+
+    return hasVote
+      ? { startedAt: 0, endedAt: null, entries: kBeforeMatch.map(name => ({ t: 0, name, value: this._known.get(name) })) }
+      : this._match;
+  }
+
   // Call when the game closes
   public stop() {
     if (this.isActive()) {
