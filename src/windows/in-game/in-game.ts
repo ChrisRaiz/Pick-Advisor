@@ -9,6 +9,9 @@ import { kHotkeys, kWindowNames, kGamesFeatures } from "../../lib/consts";
 
 import WindowState = overwolf.windows.WindowStateEx;
 
+// More would slow the window down over a match
+const kMaxLines = 200;
+
 // The window displayed in-game while a game is running.
 // It listens to all info events and to the game events listed in the consts.ts file
 // and writes them to the relevant log using <pre> tags.
@@ -122,6 +125,10 @@ class InGame extends AppWindow {
       log.scrollTop + log.offsetHeight >= log.scrollHeight - 10;
 
     log.appendChild(line);
+
+    if (log.childElementCount > kMaxLines) {
+      log.firstElementChild.remove();
+    }
 
     if (shouldAutoScroll) {
       log.scrollTop = log.scrollHeight;

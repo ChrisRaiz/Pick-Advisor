@@ -16,7 +16,7 @@ main {
 }
 
 h1 {
-  font-family: "Roboto Mono", sans-serif;
+  font-family: Consolas, monospace;
   font-style: normal;
   font-weight: normal;
   font-size: 18px;
@@ -62,7 +62,7 @@ h1 {
 
 #other > #sampleAdText {
   margin: 1em 0 0.5em 0;
-  font-family: "Roboto Mono", sans-serif;
+  font-family: Consolas, monospace;
   font-style: normal;
   font-weight: normal;
   font-size: 13px;
