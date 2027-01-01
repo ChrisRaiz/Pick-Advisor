@@ -16,6 +16,14 @@ export const kWeights = {
   tailoringShare: { overall: 0.3, hero: 0.35, mode: 0.2, map: 0.15 },
   // Matches against one enemy hero at which that matchup counts for half
   matchupHalfTrustMatches: 150,
+  learning: {
+    // A match this old counts for half
+    halfAfterDays: 180,
+    // How much a hero counts that the player swapped to, since most swaps happen while losing (0 to 1)
+    swappedTo: 0.5,
+    // Less time than this on a hero says nothing
+    fewestMinutes: 1
+  },
   newHero: {
     pointsPerDifficulty: 1,
     rarePoints: 1,
@@ -28,6 +36,9 @@ export const kWeights = {
   },
   swap: {
     minNetGain: 3,
+    // How long a match usually takes, and what may always be left of it
+    usualMatchSeconds: 840,
+    fewestSecondsLeft: 120,
     ultimate: 1.5,
     ultimateSeconds: 120,
     perks: 2,
