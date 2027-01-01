@@ -2,7 +2,7 @@ import { animate } from 'animejs';
 import { useEffect, useRef } from 'react';
 import { useWidth } from '../lib/use-width';
 import { useAnimation } from '../lib/animate';
-import { heroCutout, heroScene, mapPicture } from '../lib/art';
+import { heroBehind, heroScene, heroShape, mapPicture } from '../lib/art';
 import { playScene } from '../lib/scene';
 
 const kHeight = 540;
@@ -16,7 +16,7 @@ export function Backdrop({ hero, map, isDim }: { hero?: string, map?: string, is
   }, [hero, map]);
 
   useEffect(() => width ? playScene(canvas.current, width, kHeight, {
-    scene: hero ? heroScene(hero) : mapPicture(map), hero: hero && heroCutout(hero), isDim
+    scene: hero ? heroScene(hero) : mapPicture(map), behind: hero && heroBehind(hero), shape: hero && heroShape(hero), isDim
   }) : undefined, [hero, map, isDim, width]);
 
   return (

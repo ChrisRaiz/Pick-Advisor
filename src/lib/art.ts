@@ -8,6 +8,7 @@ export const heroPortrait = (hero: string) => `art/portraits/${slug(hero)}.webp`
 export const mapPicture = (map: string) => `art/maps/${slug(map)}.webp`;
 // Of a rank such as 'Emerald 4' or 'Grandmaster+'
 export const rankEmblem = (rank: string) => `art/ranks/${slug(rank.split(/[ +]/)[0])}.webp`;
-// Cut out of their scene, so that they can move in front of it
-export const heroCutout = (hero: string) => `art/heroes/${slug(hero)}.webp`;
+// What the scene looks like without the hero, and their outline above how near each part of them is
+export const heroBehind = (hero: string) => `art/behind/${slug(hero)}.webp`;
+export const heroShape = (hero: string) => `art/shapes/${slug(hero)}.webp`;
 export const heroClip = (hero: string) => `art/clips/${slug(hero)}.webm`;
