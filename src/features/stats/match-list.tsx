@@ -89,7 +89,7 @@ export const MatchList = ({ matches, roles }: Props) => (
           <Fact value={match.kills} name="Elims" />
           <Fact value={match.deaths} name="Deaths" />
           <Fact value={match.assists} name="Assists" />
-          <Fact value={Math.round(match.damage / match.minutes * 10).toLocaleString('en-US')} name="Damage per 10" />
+          <Fact value={match.damage === undefined ? '–' : Math.round(match.damage / match.minutes * 10).toLocaleString('en-US')} name="Damage per 10" />
         </dl>
       </li>
     ))}

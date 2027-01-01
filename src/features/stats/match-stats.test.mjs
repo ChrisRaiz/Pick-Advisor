@@ -66,3 +66,13 @@ test('counts only the rounds, without their setup time, like the game does', () 
   const [{ minutes }] = matchStats([recorded], heroes, modes);
   assert.ok(Math.abs(minutes - (13 + 38 / 60)) < 0.05, `${minutes}`);
 });
+
+test('matches without damage are left out of its average', () => {
+  const match = (damage, minutes) => ({ hero: 'Mei', result: 'victory', damage, minutes });
+  const [both] = groupMatches([match(8000, 10), match(undefined, 10)], ({ hero }) => hero, 1);
+  const [none] = groupMatches([match(undefined, 10)], ({ hero }) => hero, 1);
+
+  assert.equal(both.damage, 8000);
+  assert.equal(both.matches, 2);
+  assert.equal(none.damage, undefined);
+});

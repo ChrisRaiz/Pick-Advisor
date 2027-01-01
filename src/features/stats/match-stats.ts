@@ -16,9 +16,10 @@ export interface MatchStats {
   kills: number;
   deaths: number;
   assists: number;
-  damage: number;
-  healing: number;
-  mitigation: number;
+  // Left out for an imported match without them
+  damage?: number;
+  healing?: number;
+  mitigation?: number;
 }
 
 export interface Group {
@@ -26,8 +27,8 @@ export interface Group {
   matches: number;
   // Percent, without draws
   winRate?: number;
-  // Per 10 minutes
-  damage: number;
+  // Per 10 minutes, left out when unknown
+  damage?: number;
 }
 
 // Before each round the players can't fight yet.
@@ -90,11 +91,12 @@ export function groupMatches(
   return Array.from(groups).filter(([, all]) => all.length >= fewest).map(([name, all]) => {
     const won = all.filter(({ result }) => result === 'victory').length;
     const decided = won + all.filter(({ result }) => result === 'defeat').length;
-    const sum = (key: 'damage' | 'minutes') => all.reduce((total, match) => total + match[key], 0);
+    const counted = all.filter(({ damage }) => damage !== undefined);
+    const sum = (key: 'damage' | 'minutes') => counted.reduce((total, match) => total + match[key], 0);
 
     return {
       name, matches: all.length, winRate: decided ? Math.round(won / decided * 100) : undefined,
-      damage: Math.round(sum('damage') / sum('minutes') * 10)
+      damage: counted.length ? Math.round(sum('damage') / sum('minutes') * 10) : undefined
     };
   }).sort((a, b) => (b.winRate ?? -1) - (a.winRate ?? -1));
 }
