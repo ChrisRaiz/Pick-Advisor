@@ -5,14 +5,16 @@ import type { ImportResult } from '../../features/career-import/career-import';
 import {
   clearImport, guideStep, importStatus, onGuideStep, onImportResult, onImportStatus, sendImportCommand, takeImportResult
 } from '../../features/career-import/career-state';
-import { deleteProfile } from '../../features/profile/profile';
+import { deleteProfile, loadProfile } from '../../features/profile/profile';
 import { Heroes } from '../../features/stats/heroes';
 import { Home } from '../../features/stats/home';
 import { loadStats } from '../../features/stats/load-stats';
 import type { Stats } from '../../features/stats/load-stats';
 import { Matches } from '../../features/stats/matches';
+import { topHero } from '../../features/stats/top-hero';
 import { useAnimation } from '../../lib/animate';
 import { cn } from '../../lib/cn';
+import { setThemeHero } from '../../lib/look';
 import { ImportPage } from './import-page';
 import { SettingsPage } from './settings-page';
 import { SetupPage } from './setup-page';
@@ -68,10 +70,13 @@ export function DesktopApp() {
     animate('.rise', { opacity: [0, 1], y: [18, 0], duration: 420, delay: stagger(45), ease: 'outCubic' });
   }, [page, !stats]);
 
-  const load = () => loadStats().then(setStats, e => {
-    console.error('Could not load the stats:', e);
-    setError(String(e?.message || e));
-  });
+  const load = () => {
+    setThemeHero(topHero(loadProfile())?.name);
+    loadStats().then(setStats, e => {
+      console.error('Could not load the stats:', e);
+      setError(String(e?.message || e));
+    });
+  };
   const open = (next: Page) => {
     setPage(next);
     setEditing(isEditing || next === 'Setup');
@@ -116,7 +121,7 @@ export function DesktopApp() {
     Heroes: <Heroes stats={stats} chosen={hero} onChoose={setHero} />,
     Matches: <Matches {...stats} />,
     Import: <ImportPage status={status} step={step} onType={() => { sendImportCommand('stop'); open('Setup'); }} />,
-    Settings: <SettingsPage hasProfile={!!stats.profile} onDelete={deleteAll} />
+    Settings: <SettingsPage hasProfile={!!stats.profile} hero={topHero(stats.profile)?.name} onDelete={deleteAll} />
   };
 
   return (

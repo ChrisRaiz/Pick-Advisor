@@ -1,5 +1,21 @@
 /* Each theme's colours. app.css gives them their names, and look.ts lists the themes for Settings. Before changing a
    panel colour, check the role colours on it for colour blindness again. */
+/* The same lightness for every hero, so that only the colour changes and every text stays readable. Without a hero it's
+   close to Midnight. look.ts sets the hues. */
+[data-theme="hero"] {
+  --color-page: oklch(0.175 0.03 var(--hue, 268));
+  --color-panel: oklch(0.235 0.045 var(--hue, 268));
+  --color-panel-light: oklch(0.275 0.055 var(--hue, 268));
+  --color-panel-dark: oklch(0.21 0.04 var(--hue, 268));
+  --color-raised: oklch(0.3 0.06 var(--hue, 268));
+  --color-line: oklch(0.42 0.08 var(--hue, 268));
+  --color-muted: oklch(0.78 0.035 var(--hue, 268));
+  --color-accent: oklch(0.8 0.15 var(--accent-hue, 66));
+  --color-accent-soft: oklch(0.87 0.1 var(--accent-hue, 66));
+  --color-on-accent: oklch(0.18 0.03 var(--accent-hue, 66));
+  --color-glow: oklch(0.45 0.13 var(--hue, 268));
+}
+
 [data-theme="midnight"] {
   --color-page: #0c1120;
   --color-panel: #161d34;

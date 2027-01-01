@@ -63,7 +63,7 @@ function LookChoice({ look, title, names }: { look: Look, title: string, names: 
   return (
     <fieldset>
       <legend className="mb-3 text-base font-semibold text-text">{title}</legend>
-      <div className="grid grid-cols-5 gap-3">
+      <div className="grid auto-cols-fr grid-flow-col gap-3">
         {Object.entries(names).map(([name, label]) => (
           <label key={name} className="group block text-sm text-muted has-checked:text-text">
             <input
@@ -92,7 +92,7 @@ function LookChoice({ look, title, names }: { look: Look, title: string, names: 
   );
 }
 
-export function SettingsPage({ hasProfile, onDelete }: { hasProfile: boolean, onDelete: () => void }) {
+export function SettingsPage({ hasProfile, hero, onDelete }: { hasProfile: boolean, hero?: string, onDelete: () => void }) {
   const [isReading, setReading] = useState(isScreenReadingOn);
   const [isMoving, setMoving] = useState(isAnimationOn);
   const [saved, setSaved] = useState('');
@@ -114,7 +114,8 @@ export function SettingsPage({ hasProfile, onDelete }: { hasProfile: boolean, on
           </Switch>
         </Card>
         <Card title="Look">
-          <LookChoice look="theme" title="Colours" names={kThemes} />
+          <LookChoice look="theme" title="Colours" names={{ ...kThemes, hero: hero ? `Match ${hero}` : kThemes.hero }} />
+          <Note>The first one wears the colours of your most played hero this season, and changes when they do.</Note>
           <LookChoice look="pattern" title="Background style" names={kPatterns} />
         </Card>
         <div className="grid grid-cols-2 gap-5">
