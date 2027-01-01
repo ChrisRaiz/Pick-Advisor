@@ -5,6 +5,9 @@ import type { ImportResult } from '../../features/career-import/career-import';
 import {
   clearImport, guideStep, importStatus, onGuideStep, onImportResult, onImportStatus, sendImportCommand, takeImportResult
 } from '../../features/career-import/career-state';
+import { kWaiting } from '../../features/live-advice/live-match';
+import { LivePage } from '../../features/live-advice/live-page';
+import { liveNow, onLive } from '../../features/live-advice/live-state';
 import { deleteProfile, loadProfile } from '../../features/profile/profile';
 import { Heroes } from '../../features/stats/heroes';
 import { Home } from '../../features/stats/home';
@@ -21,6 +24,7 @@ import { SetupPage } from './setup-page';
 
 const kPages = {
   Home: 'M3 11 12 3l9 8v10h-6v-7H9v7H3z',
+  Live: 'M13 2 5 13.5h6L10 22l8.5-12H12.5z',
   Heroes: 'M12 3a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zM3.5 21c0-4 3.5-6.5 8.5-6.5s8.5 2.5 8.5 6.5z',
   Matches: 'M4 4l11 11M20 4 9 15M4 20l4-4M20 20l-4-4M3 14l7 7M21 14l-7 7',
   Import: 'M12 3v12M6.5 10l5.5 5.5 5.5-5.5M4 20.5h16',
@@ -62,6 +66,8 @@ export function DesktopApp() {
   const [status, setStatus] = useState(() => importStatus() || 'off');
   const [step, setStep] = useState(guideStep);
   const [hero, setHero] = useState<string>();
+  const [live, setLive] = useState(() => liveNow() || kWaiting);
+  const isOn = ['vote', 'playing'].includes(live.stage);
   const root = useAnimation<HTMLElement>(() => {
     if (!stats) {
       return;
@@ -116,8 +122,18 @@ export function DesktopApp() {
     load();
   }, []);
 
+  useEffect(() => onLive(() => setLive(liveNow() || kWaiting)), []);
+
+  // Only from Home, so that it never takes away what the player is reading or typing
+  useEffect(() => {
+    if (isOn) {
+      setPage(now => now === 'Home' ? 'Live' : now);
+    }
+  }, [isOn]);
+
   const pages: Partial<Record<Page, ReactNode>> = stats && {
     Home: <Home stats={stats} onImport={() => open('Import')} onType={() => open('Setup')} onMatches={() => open('Matches')} onHero={name => { setHero(name); open('Heroes'); }} />,
+    Live: <LivePage live={live} />,
     Heroes: <Heroes stats={stats} chosen={hero} onChoose={setHero} />,
     Matches: <Matches {...stats} />,
     Import: <ImportPage status={status} step={step} onType={() => { sendImportCommand('stop'); open('Setup'); }} />,
@@ -126,7 +142,7 @@ export function DesktopApp() {
 
   return (
     <div className="lit-page flex h-full">
-      <Rail page={page} busy={{ Import: status !== 'off' && 'Import running', Setup: read && 'Numbers to check' }} onOpen={open} />
+      <Rail page={page} busy={{ Live: isOn && page !== 'Live' && 'Advice for your match', Import: status !== 'off' && 'Import running', Setup: read && 'Numbers to check' }} onOpen={open} />
       <main ref={root} className="relative min-w-0 flex-1">
         {error && <p role="alert" className="p-8">Your stats could not be loaded: {error}. Please restart the app.</p>}
         {page !== 'Setup' && (

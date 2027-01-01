@@ -251,7 +251,6 @@ export function Home({ stats, onImport, onType, onMatches, onHero }: {
             </Card>
           </div>
         )}
-        <p className="rise text-sm text-muted">Live advice for map votes, bans, picks and swaps is still being built.</p>
       </div>
     </>
   );

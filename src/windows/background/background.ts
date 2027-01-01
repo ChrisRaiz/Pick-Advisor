@@ -10,6 +10,8 @@ import { kHotkeys, kWindowNames, kGameClassIds, kGamesFeatures } from "../../lib
 import { toggleCapture } from "./capture";
 import { MatchRecorder } from "../../features/match-log/match-log";
 import { saveMatch } from "../../features/match-log/match-store";
+import { liveMatch } from "../../features/live-advice/live-match";
+import { setLive } from "../../features/live-advice/live-state";
 import { CareerGuide } from "../../features/career-import/career-guide";
 import { hideNotice, showNotice } from "../../lib/notice";
 import { ScreenReader } from "../../features/match-screens/screen-reader";
@@ -33,7 +35,10 @@ class BackgroundController {
   });
 
   private _reader = new ScreenReader(
-    info => this._recorder.info({ screen: info }, Date.now()),
+    info => {
+      this._recorder.info({ screen: info }, Date.now());
+      this.showLive();
+    },
     showNotice
   );
 
@@ -53,10 +58,12 @@ class BackgroundController {
           this._recorder.info(info, Date.now());
           this._reader.info(info);
           this._guide.update();
+          this.showLive();
         },
-        onNewEvents: e => e.events.forEach(
-          event => this._recorder.event(event.name, event.data, Date.now())
-        )
+        onNewEvents: e => {
+          e.events.forEach(event => this._recorder.event(event.name, event.data, Date.now()));
+          this.showLive();
+        }
       },
       kGamesFeatures.get(kGameClassIds[0])
     );
@@ -86,9 +93,16 @@ class BackgroundController {
   // When running the app, start listening to games' status and decide which window should
   // be launched first, based on whether a supported game is currently running
   public async run() {
+    // What was left from the last time the app ran
+    this.showLive();
     this._gameListener.start();
 
     await this.showWindows();
+  }
+
+  // For the windows that show advice
+  private showLive() {
+    setLive(liveMatch(this._recorder.live()));
   }
 
   // The desktop window stays available during a game, for a second monitor
@@ -137,6 +151,7 @@ class BackgroundController {
       this._reader.stop();
       hideNotice();
       this._recorder.stop();
+      this.showLive();
       this._windows[kWindowNames.desktop].restore();
       this._windows[kWindowNames.inGame].close();
     }
