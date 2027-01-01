@@ -5,7 +5,7 @@ import { buildTailoring } from '../advice/tailoring';
 import { kWeights } from '../advice/weights';
 import type { MatchRecord } from '../match-log/match-log';
 import { hoursNow } from '../profile/play-time';
-import { careerResults } from '../profile/profile';
+import { careerResults, careerWithout } from '../profile/profile';
 import type { Profile } from '../profile/profile';
 import { kRankRoles, rankOf } from '../profile/ranks';
 import { usualHeroes } from './advise';
@@ -22,10 +22,12 @@ export async function loadAdvisor(profile: Profile | null, matches: MatchRecord[
   const files = await Promise.all(ranks.map(rank => loadBaseline(format, rank)));
   const { traits, mapModes, mapFeatures, perks } = files[0];
   const baselineOf = (role: string) => files[kRankRoles.indexOf(role)].baseline;
-  const career = Object.entries(profile?.career || {}).filter(([hero]) => traits[hero]);
-  // Earlier matches are already part of the career totals
-  const since = career.length ? profile.savedAt : 0;
-  const played = matchResults(matches.filter(({ startedAt }) => startedAt >= since), { baselineOf, traits, mapModes, weights: kWeights }, now);
+  const results = (isWanted: (match: MatchRecord) => boolean) =>
+    matchResults(matches.filter(isWanted), { baselineOf, traits, mapModes, weights: kWeights }, now);
+  const savedAt = profile?.savedAt || 0;
+  const career = Object.entries(careerWithout(profile?.career || {}, results(({ startedAt }) => startedAt < savedAt)))
+    .filter(([hero]) => traits[hero]);
+  const played = results(() => true);
   const known = kRankRoles.flatMap(role => careerResults(
     Object.fromEntries(career.filter(([hero]) => traits[hero].role === role)), baselineOf(role), kWeights
   ));

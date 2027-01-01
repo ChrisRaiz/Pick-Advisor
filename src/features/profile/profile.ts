@@ -40,7 +40,7 @@ export interface Profile {
   statsAt?: number;
   // Only for the player to look back on
   seasonRanks?: RankHistory;
-  // Matches recorded before this are already part of the career totals
+  // Matches from before this are already part of the career totals
   savedAt: number;
 }
 
@@ -105,6 +105,22 @@ export function careerError(games: string, wins: string): string | undefined {
   }
 
   return Number(wins) > Number(games) ? 'there are more wins than games' : undefined;
+}
+
+// The totals without matches that are known in detail, since those also tell the map and enemies. Ones from
+// before the totals began leave them as they are.
+export function careerWithout(career: Career, known: HeroResult[]): Career {
+  const left: Career = Object.fromEntries(Object.entries(career).map(([hero, totals]) => [hero, { ...totals }]));
+
+  known.filter(({ hero }) => left[hero]).forEach(({ hero, won, weight }) => {
+    const totals = left[hero];
+    const count = Math.min(weight, won ? totals.wins : totals.games - totals.wins);
+
+    totals.games -= count;
+    totals.wins -= won ? count : 0;
+  });
+
+  return left;
 }
 
 // Career totals as results to learn from. They don't say which map or enemies.

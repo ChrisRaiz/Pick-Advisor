@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { kWeights as w } from '../advice/weights.ts';
 import { buildTailoring, mapKey } from '../advice/tailoring.ts';
-import { careerError, careerResults, parseProfile, sameCareer, withImport } from './profile.ts';
+import { careerError, careerResults, careerWithout, parseProfile, sameCareer, withImport } from './profile.ts';
 
 const baseline = { heroes: { Ana: { win: 50, pick: 5 }, Kiriko: { win: 54, pick: 5 } } };
 const tailor = career => buildTailoring(careerResults(career, baseline, w), w);
@@ -97,4 +97,14 @@ test('all-time hours are replaced by an import that read them, and kept otherwis
   assert.deepEqual(first.heroes, [], 'old hours do not mean they still play the hero');
   assert.deepEqual(withImport(first, {}, [], {}).hours, { Ana: 1045 });
   assert.deepEqual(withImport(first, {}, [], { Mei: 3 }).hours, { Mei: 3 });
+});
+
+test('a match known in detail is taken out of the totals, so it counts once', () => {
+  const career = { Ana: { games: 10, wins: 6 }, Mei: { games: 1, wins: 0 } };
+  const result = (hero, won, weight) => ({ hero, won, weight, enemies: [], expected: 50 });
+
+  assert.deepEqual(
+    careerWithout(career, [result('Ana', true, 1), result('Ana', false, 0.5), result('Mei', true, 1), result('Reaper', true, 1)]),
+    { Ana: { games: 8.5, wins: 5 }, Mei: { games: 1, wins: 0 } }
+  );
 });
