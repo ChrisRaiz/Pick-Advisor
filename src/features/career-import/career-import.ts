@@ -73,12 +73,14 @@ export interface GuideStep {
     total?: number
   }[];
   // Which page is open, or nothing for the Overview page and all others: a hero's Statistics page, the list
-  // of matches, or the report of one
-  page?: 'hero' | 'history' | 'report';
+  // of matches, or the report of one, where Personal has a layout of its own
+  page?: 'hero' | 'history' | 'report' | 'personal';
   // The rows of the table or list on it
   statRows: StatMark[];
   // What the app sees, or nothing while it's another page
   screen: string;
+  // What the player can leave out, for a button that says 'Skip Ana' or 'Skip this match'
+  skip?: string;
   // There is something to save
   canFinish: boolean;
   // Those that were read from the match history
@@ -329,6 +331,13 @@ export class CareerImport {
     list.hasEnd = list.hasEnd || (!!page.isAtBottom && rows[rows.length - 1].top > kLastRowTop);
   }
 
+  // Only hero pages can be skipped, since the lists are needed to know which ones there are
+  public skip() {
+    if (this._heroPage) {
+      this._stats.skip(this._heroPage, this.heroPages());
+    }
+  }
+
   public step(): GuideStep {
     const page = this._page;
     const hasNoWins = this.isListDone('current', 'Games Won') && !this.played('current', 'Games Won').length;
@@ -371,7 +380,7 @@ export class CareerImport {
       const next = this._stats.step(this._heroPage, pages, this._roles);
 
       return next
-        ? { ...step(next.title, next.text, next.target, next.isOption), isReading: !!this.shownPage() }
+        ? { ...step(next.title, next.text, next.target, next.isOption), isReading: !!this.shownPage(), skip: next.skip }
         : step(
           'Open Overview', currentDone && lastDone
             ? 'Every hero page is read. The rest is on this page, and it is optional.'
@@ -623,10 +632,11 @@ export class CareerImport {
   private pageCheck(): GuideStep['checks'] {
     const pages = this.heroPages();
     const count = pages.filter(page => this._stats.isDone(page)).length;
+    const skipped = pages.filter(page => this._stats.isSkipped(page)).length;
     const shown = this._heroPage;
 
     return pages.length ? [{
-      name: 'Hero pages', list: 'Hero pages', heroes: count, total: pages.length, done: count === pages.length,
+      name: skipped ? `Hero pages, ${skipped} skipped` : 'Hero pages', list: 'Hero pages', heroes: count, total: pages.length, done: count === pages.length,
       isActive: !!shown && !shown.isPicking && !shown.menu &&
         pages.some(({ season, hero }) => season === shown.season && hero === shown.hero),
       values: []

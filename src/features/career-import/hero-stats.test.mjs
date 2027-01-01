@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HeroStats, heroTile, statName } from './hero-stats.ts';
+import { HeroStats, heroStatName, heroTile, statName } from './hero-stats.ts';
 
 const all = [
   ['Time Played', '3540', ''], ['Games Played', '318', ''], ['Games Won', '173', ''], ['Games Lost', '142', ''],
@@ -73,6 +73,9 @@ test('knows a stat by its whole name', () => {
   assert.equal(statName('FINAL BLOWS'), 'Final Blows');
   assert.equal(statName('SCOPED CHARGED FINAL BLOWS'), '', "a hero's own stat");
   assert.equal(statName('SUNDERING BLADE KILLS'), '');
+  assert.equal(heroStatName('SUNDERING BLADE KILLS'), 'Sundering Blade Kills');
+  assert.equal(heroStatName('FINAL BLOVVS'), 'Final Blows');
+  assert.equal(heroStatName('| .'), '');
 });
 
 test('finds a hero in the picker, which lists each role in two rows', () => {
@@ -105,4 +108,38 @@ test('says to scroll back after a jump, and ignores numbers left from another pa
   assert.equal(stats.state().kind, 'hold');
   show(stats, page(rows(4)), page(rows(6)));
   assert.equal(stats.result().Vendetta['20265'].averages['Healing Done'], 229);
+});
+
+// Lifeweaver and Sombra have no row that marks the end of the useful stats
+const short = all.filter(([name]) => name !== 'Best Kill Streak');
+
+test('a page without any of the usual last rows ends at the bottom of its list', () => {
+  const stats = show(new HeroStats(), page(rows(0, 11, short)));
+  assert.equal(stats.state().kind, 'down');
+  show(stats, page(rows(5, 16, short), { isAtBottom: true }));
+  assert.equal(stats.isDone(todo[0]), true);
+  assert.equal(stats.result().Vendetta['20265'].averages['Objective Time'], 61);
+});
+
+test('the bottom does not finish a page with a part still missing', () => {
+  const stats = show(new HeroStats(), page(rows(0, 6, short)), page(rows(5, 8, short)));
+  show(stats, page(rows(9, 16, short), { isAtBottom: true }));
+  assert.equal(stats.isDone(todo[0]), false);
+  assert.equal(stats.state().kind, 'up');
+});
+
+test('a skipped page is left out, until it is read after all', () => {
+  const stats = show(new HeroStats(), page(rows(0)));
+  assert.equal(stats.step(page(rows(0)), todo, {}).skip, 'Vendetta');
+  stats.skip(page(rows(0)), todo);
+  assert.deepEqual([stats.isDone(todo[0]), stats.isSkipped(todo[0])], [true, true]);
+  assert.deepEqual(stats.result(), {});
+  assert.equal(stats.step(page(rows(0)), todo, {}).title, 'Choose Reaper');
+  show(stats, page(rows(6)));
+  assert.equal(stats.isSkipped(todo[0]), false);
+  assert.equal(stats.result().Vendetta['20265'].games, 318);
+  // With nothing of a hero on screen, the next one is skipped
+  stats.skip(page([], { isPicking: true }), todo);
+  assert.equal(stats.isSkipped(todo[1]), true);
+  assert.equal(stats.step(page(rows(0)), todo, {}), undefined);
 });

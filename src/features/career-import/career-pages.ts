@@ -86,6 +86,10 @@ export const kStatTable = area(945, 414, 910, 507);
 const kStatNames = area(950, 414, 330, 507);
 const kStatTotals = { x: 1325, width: 105 };
 const kStatAverages = { x: 1690, width: 90 };
+// Just inside both ends of the table's scroll bar, and the background beside them. The bar reaches the lower one
+// only when the table is at its bottom. In 46 pictures it was 46 or more brighter there, and up to 4 without it.
+const kStatBarTop = [area(1848, 418, 5, 4), area(1856, 418, 5, 4)];
+const kStatBarEnd = [area(1848, 908, 5, 6), area(1856, 908, 5, 6)];
 // Half the height of a number and some space around it, inside its row
 const kHalfStat = 13;
 // Its digits are half as high as on the Overview page
@@ -222,6 +226,12 @@ export async function readHeroPage(
 
   if (page.isCompetitive && page.season && page.hero && !page.menu) {
     page.rows = await readStatRows(worker, picture);
+
+    const [hasTop, hasEnd] = [kStatBarTop, kStatBarEnd].map(([bar, beside]) => isBarAt(picture, bar, beside));
+
+    // A table that fits has no bar at all, and room below its last row
+    page.isAtBottom = hasEnd || (!hasTop && page.rows[0]?.name === 'Time Played' &&
+      page.rows[page.rows.length - 1].middle < kStatTable.height - 2 * kStatPitch);
   }
 
   return page;

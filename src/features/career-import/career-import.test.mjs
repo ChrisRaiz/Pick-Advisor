@@ -610,3 +610,14 @@ test('the last ranks that two pictures agreed on count', () => {
   show(career, withRanks(page(kWon, '20265', 'VENDETTA 9', 'EMRE 0'), 1));
   assert.equal(career.result().ranks['20265'].Damage.final.division, 1);
 });
+
+test('a hero page can be skipped, and the check says so', () => {
+  const career = withLists();
+  career.readHero(heroPage('Vendetta'));
+  assert.equal(career.step().skip, 'Vendetta');
+  const before = career.step().checks.find(({ list }) => list === 'Hero pages').heroes;
+  career.skip();
+  const check = career.step().checks.find(({ list }) => list === 'Hero pages');
+  assert.deepEqual([check.name, check.heroes], ['Hero pages, 1 skipped', before + 1]);
+  assert.notEqual(career.step().skip, 'Vendetta');
+});

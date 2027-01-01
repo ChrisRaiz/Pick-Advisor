@@ -20,6 +20,8 @@ export interface HeroPage {
   hero?: string;
   // Whether the hero picker is open
   isPicking?: boolean;
+  // Whether the table is scrolled to its end, or has no more rows than fit
+  isAtBottom?: boolean;
   menu?: Menu;
   rows: StatRow[];
 }
@@ -38,7 +40,7 @@ const kAveraged = [
   'Eliminations', 'Assists', 'Deaths', 'Final Blows', 'Solo Kills', 'Hero Damage Done', 'Healing Done',
   'Damage Mitigated', 'Objective Contest Time', 'Objective Time', 'Objective Kills'
 ];
-// The last useful stat comes before these. A page without them is only finished once all is read.
+// The last useful stat comes before these. Some heroes have none of them.
 const kEnds = ['Best Kill Streak', 'Multikills', 'On Fire'];
 // Not used, but one of the others could be mistaken for them
 const kOthers = [
@@ -72,6 +74,10 @@ export function statName(text: string): string {
   // A hero's own stat can end in a known name
   return name && Math.abs(letters(text) - letters(name)) <= 3 ? name : '';
 }
+
+// Like statName, but keeps the names of a hero's own stats
+export const heroStatName = (text: string): string => statName(text) ||
+  (letters(text) > 3 ? text.toLowerCase().replace(/[^a-z0-9%' -]/g, '').trim().replace(/\b[a-z]/g, letter => letter.toUpperCase()) : '');
 
 // The heroes of each role, as the picker lists them
 const pickerRoles = (roles: Record<string, string>) => ['Tank', 'Damage', 'Support'].map(role =>
@@ -110,6 +116,8 @@ interface PageRead {
   rows: Map<number, StatRow>;
   seen: Map<number, string>;
   tries: Map<number, number>;
+  // The place of the last row, once the bottom was shown
+  last?: number;
 }
 
 // What the open page needs: nothing more, its top, holding still, scrolling, or other numbers
@@ -130,8 +138,11 @@ export interface PageStep {
   text: string;
   target?: Area;
   isOption?: boolean;
+  // The hero whose page can be skipped
+  skip?: string;
 }
 
+const keyOf = ({ season, hero }: Pick<HeroPage, 'season' | 'hero'>) => `${season} ${hero}`;
 const needsAverage = (name: string) => kAveraged.includes(name);
 const isUseful = (name: string) => kTotals.includes(name) || kAccuracies.includes(name) || needsAverage(name);
 const isReadable = ({ name, total, average }: StatRow) =>
@@ -141,6 +152,7 @@ const seconds = (text: string) => text.split(':').reduce((sum, part) => sum * 60
 // Collects hero pages from the Statistics tab
 export class HeroStats {
   private _pages = new Map<string, PageRead>();
+  private _skipped = new Set<string>();
   private _state: PageState = { kind: 'none', rows: [] };
 
   // Call with every picture of the Statistics tab
@@ -176,6 +188,10 @@ export class HeroStats {
     const [top, bottom] = [Math.min(...places), Math.max(...places)];
     let isMissing = false;
 
+    if (page.isAtBottom) {
+      known.last = Math.max(known.last ?? 0, bottom);
+    }
+
     for (let place = top; place <= bottom; place++) {
       // Nothing when the row's name wasn't found on screen
       const row = page.rows[places.indexOf(place)];
@@ -206,6 +222,27 @@ export class HeroStats {
 
   // What to do on this page, or nothing once every page is read
   public step(page: HeroPage, todo: PageToRead[], roles: Record<string, string>): PageStep | undefined {
+    const step = this.next(page, todo, roles);
+
+    return step && { ...step, skip: this.toSkip(page, todo).hero };
+  }
+
+  // Leaves out the page on screen, or the next one if that isn't needed. Reading it all later still counts.
+  public skip(page: HeroPage, todo: PageToRead[]) {
+    const skipped = this.toSkip(page, todo);
+
+    if (skipped) {
+      this._skipped.add(keyOf(skipped));
+    }
+  }
+
+  private toSkip(page: HeroPage, todo: PageToRead[]): PageToRead | undefined {
+    const left = todo.filter(wanted => !this.isDone(wanted));
+
+    return (!page.isPicking && this.find(page, left)) || left.find(({ season }) => season === page.season) || left[0];
+  }
+
+  private next(page: HeroPage, todo: PageToRead[], roles: Record<string, string>): PageStep | undefined {
     const left = todo.filter(wanted => !this.isDone(wanted));
     const [next] = [...left.filter(({ season }) => season === page.season), ...left];
     const choose = (title: string, text: string, name: 'mode' | 'season', isWanted: (option: string) => boolean) => {
@@ -227,10 +264,10 @@ export class HeroStats {
       switch (this._state.kind) {
         case 'top': return { title: 'Scroll to the top', text: 'The page starts with Time Played.' };
         case 'up': return { title: 'Scroll back up', text: 'Some rows went by too quickly to read.' };
-        case 'down': return { title: 'Scroll down', text: 'These are read. Stop at Best Kill Streak or Multikills.' };
+        case 'down': return { title: 'Scroll down', text: 'These are read. Stop at Best Kill Streak or Multikills, or at the end.' };
         case 'wrong': return choose(
           page.season === 'current' ? 'Choose the lower current season' : 'Choose this season again',
-          "These wins don't match your Overview page. If that doesn't help, choose another hero or press Check my numbers.",
+          "These wins don't match your Overview page. If that doesn't help, skip this hero.",
           'season', option => option === page.season
         );
         default: return { title: 'Hold still', text: 'Reading this page. Close chat or menus that cover it.' };
@@ -258,8 +295,13 @@ export class HeroStats {
     return this._state;
   }
 
-  public isDone({ season, hero }: Pick<PageToRead, 'season' | 'hero'>): boolean {
-    const page = this._pages.get(`${season} ${hero}`);
+  // Whether nothing more is needed from the player
+  public isDone = (page: Pick<PageToRead, 'season' | 'hero'>) => this.isRead(page) || this._skipped.has(keyOf(page));
+
+  public isSkipped = (page: Pick<PageToRead, 'season' | 'hero'>) => this._skipped.has(keyOf(page)) && !this.isRead(page);
+
+  private isRead(wanted: Pick<PageToRead, 'season' | 'hero'>): boolean {
+    const page = this._pages.get(keyOf(wanted));
 
     if (!page || !page.rows.size) {
       return false;
@@ -278,7 +320,7 @@ export class HeroStats {
       const at = key.indexOf(' ');
       const [season, hero] = [key.slice(0, at), key.slice(at + 1)];
 
-      if (this.isDone({ season, hero })) {
+      if (this.isRead({ season, hero })) {
         stats[hero] = { ...stats[hero], [season]: this.stat(page) };
       }
     });
@@ -322,8 +364,8 @@ export class HeroStats {
     return todo.find(page => page.season === season && page.hero === hero);
   }
 
-  private page({ season, hero }: PageToRead): PageRead {
-    const key = `${season} ${hero}`;
+  private page(wanted: PageToRead): PageRead {
+    const key = keyOf(wanted);
     const page = this._pages.get(key) || { rows: new Map(), seen: new Map(), tries: new Map() };
 
     this._pages.set(key, page);
@@ -378,9 +420,9 @@ export class HeroStats {
     return place;
   }
 
-  private end({ rows }: PageRead): number {
+  private end({ rows, last = Infinity }: PageRead): number {
     const ends = Array.from(rows).filter(([, { name }]) => kEnds.includes(name)).map(([place]) => place);
 
-    return ends.length ? Math.min(...ends) : Infinity;
+    return Math.min(last, ...ends);
   }
 }
