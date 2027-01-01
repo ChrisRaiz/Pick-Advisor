@@ -1,5 +1,6 @@
-import type { Worker } from 'tesseract.js';
+import type { OutputFormats, Page, Worker } from 'tesseract.js';
 import type { Ink } from './digits';
+import { ReadOnce } from './read-once';
 
 // Places are for a 1920x1080 picture. The game centres its menus and sizes them by height, so
 // other sizes are scaled and centred to match.
@@ -141,15 +142,25 @@ export function brightness(picture: Picture, part: Area): number {
   return data.reduce((sum, value, i) => i % 4 ? sum : sum + value, 0) / (part.width * part.height);
 }
 
+// A few screens full of text
+const known = new ReadOnce<Page>(200);
+
+// The same pixels always give the same text
+function recognize(worker: Worker, canvas: HTMLCanvasElement, layout: string, letters: string, output?: Partial<OutputFormats>): Promise<Page> {
+  const { width, height } = canvas;
+  const { data } = canvas.getContext('2d').getImageData(0, 0, width, height);
+
+  return known.get(`${layout} ${letters} ${width} ${Object.keys(output || {})}`, data, async () => {
+    await worker.setParameters({ tessedit_pageseg_mode: layout as any, tessedit_char_whitelist: letters });
+
+    return (await worker.recognize(canvas, {}, output)).data;
+  });
+}
+
 export async function readText(
   worker: Worker, picture: Picture, part: Area, layout: string, look = kLight
 ) {
-  await worker.setParameters({
-    tessedit_pageseg_mode: layout as any,
-    tessedit_char_whitelist: look === kDigits ? '0123456789' : ''
-  });
-
-  return (await worker.recognize(cut(picture, part, look))).data.text.trim();
+  return (await recognize(worker, cut(picture, part, look), layout, look === kDigits ? '0123456789' : '')).text.trim();
 }
 
 // How dark each pixel is, from 0 to 1, enlarged. For dark text on light rows.
@@ -165,9 +176,7 @@ export function darkness(picture: Picture, part: Area, enlarge: number): Ink {
 
 // The lines of text in a part of the picture, with the middle of each in that part
 export async function readLines(worker: Worker, picture: HTMLCanvasElement, enlarged = kNamesEnlarged) {
-  await worker.setParameters({ tessedit_pageseg_mode: kBlock as any, tessedit_char_whitelist: '' });
-
-  const { data } = await worker.recognize(picture, {}, { text: true, blocks: true });
+  const data = await recognize(worker, picture, kBlock, '', { text: true, blocks: true });
   const found: { text: string, middle: number }[] = [];
 
   (data.blocks || []).forEach(block => block.paragraphs.forEach(({ lines }) => lines.forEach(
