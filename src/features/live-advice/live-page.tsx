@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Backdrop } from '../../components/backdrop';
 import { Card, Note } from '../../components/card';
@@ -8,7 +8,7 @@ import { Portrait } from '../../components/portrait';
 import { RoleIcon } from '../../components/role-icon';
 import { mapPicture } from '../../lib/art';
 import { cn } from '../../lib/cn';
-import { loadMatches } from '../match-log/match-store';
+import { loadMatches, matchesChange } from '../match-log/match-store';
 import { isScreenReadingOn } from '../match-screens/screen-settings';
 import { loadProfile } from '../profile/profile';
 import { banAdvice, mapAdvice, swapAdvice } from './advise';
@@ -40,10 +40,21 @@ const Early = () => (
 function useAdvisor(live: LiveMatch) {
   const [advisor, setAdvisor] = useState<Advisor>();
   const [error, setError] = useState('');
+  // The matches the advice was prepared with
+  const learned = useRef<string | null | undefined>(undefined);
 
   // Again after each match, to learn from it
   useEffect(() => {
-    loadMatches().then(matches => loadAdvisor(loadProfile(), matches, Date.now())).then(setAdvisor, e => {
+    const change = matchesChange();
+
+    if (change === learned.current) {
+      return;
+    }
+
+    loadMatches().then(matches => loadAdvisor(loadProfile(), matches, Date.now())).then(next => {
+      learned.current = change;
+      setAdvisor(next);
+    }, e => {
       console.error('Could not prepare the advice:', e);
       setError(String(e?.message || e));
     });

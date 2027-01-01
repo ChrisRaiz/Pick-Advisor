@@ -1,6 +1,17 @@
 const plain = (text: string) =>
   text.normalize('NFD').replace(/[^a-z0-9]/gi, '').toUpperCase();
 
+const namesSeen = new Map<string, string>();
+
+// Names are the same few heroes and maps every time
+function plainName(name: string): string {
+  if (!namesSeen.has(name)) {
+    namesSeen.set(name, plain(name));
+  }
+
+  return namesSeen.get(name);
+}
+
 // The fewest wrong letters between the name and any part of the text
 function wrongLetters(name: string, text: string): number {
   let row = new Array(text.length + 1).fill(0);
@@ -44,11 +55,18 @@ export function alignRows(middles: number[], pitch: number): number[] {
 // forgiven, so names of three letters have to be exact.
 export function closestName(text: string, names: string[]): string | undefined {
   const lines = text.split('\n').map(plain);
+  // No other name can fit better, and names in recordings are nearly always exact
+  const exact = lines.length === 1 && lines[0] && names.find(name => plainName(name) === lines[0]);
+
+  if (exact) {
+    return exact;
+  }
+
   let best: string | undefined;
   let bestScore = 0;
 
   for (const name of names) {
-    const letters = plain(name);
+    const letters = plainName(name);
     const wrong = Math.min(...lines.map(line => wrongLetters(letters, line)));
     const score = letters.length - wrong * 2;
 
