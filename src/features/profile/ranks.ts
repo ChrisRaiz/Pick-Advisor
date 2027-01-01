@@ -42,19 +42,18 @@ export function mergeRanks(saved: RankHistory = {}, read: RankHistory): RankHist
 export function rankOf(
   profile: { ranks: Record<string, string>, seasonRanks?: RankHistory } | null, role: string
 ): string | undefined {
-  const tier = profile?.ranks[role] || profile?.seasonRanks?.current?.[role]?.final?.split(' ')[0];
+  const tier = rankNow(profile, role)?.name.split(' ')[0];
 
   return ['Grandmaster', 'Champion'].includes(tier) ? 'Grandmaster+' : tier;
 }
 
-// The rank to show for a role. A typed tier has no division, so it counts from its lowest.
+// The rank to show for a role. Older setups saved only a tier, which counts from its lowest division.
 export function rankNow(
   profile: { ranks: Record<string, string>, seasonRanks?: RankHistory } | null, role: string
 ): { name: string, value: number } | undefined {
-  const exact = profile?.seasonRanks?.current?.[role]?.final;
-  const name = exact || profile?.ranks[role];
+  const name = profile?.seasonRanks?.current?.[role]?.final || profile?.ranks[role];
 
-  return name ? { name, value: rankValue(exact) ?? kTiers.indexOf(name.replace('+', '')) * 5 } : undefined;
+  return name ? { name, value: rankValue(name) ?? kTiers.indexOf(name.replace('+', '')) * 5 } : undefined;
 }
 
 // Leaves out ranks without a value, then roles and seasons without any

@@ -121,7 +121,9 @@ function Banner({ stats: { profile, roles }, favourite, onImport, onType }: {
   const [chosen, setChosen] = useState<string>();
   const ladder = chosen && ladders.includes(chosen) ? chosen : ranked[0] || ladders[0];
   const rank = rankNow(profile, ladder);
-  const high = rankValue(profile?.seasonRanks?.current?.[ladder]?.high);
+  // A rank typed since the import can be above the high it read
+  const read = rankValue(profile?.seasonRanks?.current?.[ladder]?.high);
+  const high = read >= rank?.value ? read : undefined;
 
   return (
     <div className="relative flex min-h-[330px] items-end justify-between gap-8">

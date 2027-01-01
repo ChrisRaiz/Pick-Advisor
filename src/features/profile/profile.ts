@@ -3,10 +3,6 @@ import type { HeroResult } from '../advice/tailoring';
 import type { Weights } from '../advice/weights';
 import type { RankHistory } from './ranks';
 
-export const kRanks = [
-  'Bronze', 'Silver', 'Gold', 'Platinum', 'Emerald', 'Diamond', 'Master', 'Grandmaster+'
-];
-
 // 5v5 has a rank for each role, and 6v6 Open Queue has one of its own
 export const kLadders = ['Tank', 'Damage', 'Support', 'Open Queue'];
 
@@ -27,7 +23,7 @@ export type SeasonStats = Record<string, Record<string, HeroStat>>;
 // The player's setup answers. They stay on this PC.
 export interface Profile {
   format: '5v5' | '6v6';
-  // By ladder. Unknown ones are left out.
+  // By ladder, such as 'Emerald 4'. The 5v5 ones are in seasonRanks, except in older setups, which have only a tier.
   ranks: Record<string, string>;
   // Heroes they play
   heroes: string[];

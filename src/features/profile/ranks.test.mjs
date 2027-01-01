@@ -30,9 +30,12 @@ test('names seasons so that old and new numbers cannot be confused', () => {
   assert.deepEqual(['20265', '5', 'current'].map(seasonLabel), ['2026 S5', 'S5', 'This season']);
 });
 
-test('compares with the rank the player set, else the one imported for this season', () => {
+test('compares with the exact rank of this season, else the one set without a season', () => {
   const seasonRanks = { current: { Tank: { final: 'Platinum 4' }, Support: { final: 'Champion 5' } } };
-  assert.equal(rankOf({ ranks: { Tank: 'Gold' }, seasonRanks }, 'Tank'), 'Gold');
+  assert.equal(rankOf({ ranks: { Tank: 'Gold' }, seasonRanks }, 'Tank'), 'Platinum');
+  assert.equal(rankOf({ ranks: { Tank: 'Gold' } }, 'Tank'), 'Gold', 'set before exact ranks could be chosen');
+  assert.equal(rankOf({ ranks: { 'Open Queue': 'Emerald 3' } }, 'Open Queue'), 'Emerald');
+  assert.equal(rankOf({ ranks: { 'Open Queue': 'Champion 2' } }, 'Open Queue'), 'Grandmaster+');
   assert.equal(rankOf({ ranks: {}, seasonRanks }, 'Tank'), 'Platinum');
   assert.equal(rankOf({ ranks: {}, seasonRanks }, 'Support'), 'Grandmaster+', 'the statistics have these together');
   assert.equal(rankOf({ ranks: {}, seasonRanks }, 'Damage'), undefined);
@@ -44,6 +47,7 @@ test('the rank now is the exact one from the profile, or else the typed tier', (
 
   assert.deepEqual(rankNow(profile, 'Tank'), { name: 'Gold 2', value: 13 });
   assert.deepEqual(rankNow(profile, 'Support'), { name: 'Grandmaster+', value: 35 }, 'the start of the tier');
+  assert.deepEqual(rankNow({ ranks: { 'Open Queue': 'Emerald 3' } }, 'Open Queue'), { name: 'Emerald 3', value: 22 });
   assert.equal(rankNow(profile, 'Damage'), undefined);
   assert.equal(rankNow(null, 'Tank'), undefined);
 });

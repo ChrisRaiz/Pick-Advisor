@@ -10,13 +10,13 @@ import { Picture } from '../../components/picture';
 import { RoleIcon } from '../../components/role-icon';
 import { seasonName } from '../../features/career-import/career-import';
 import type { ImportResult } from '../../features/career-import/career-import';
-import { kLadders, kRanks, loadProfile, saveProfile, withImport } from '../../features/profile/profile';
+import { kLadders, loadProfile, saveProfile, withImport } from '../../features/profile/profile';
 import type { Profile } from '../../features/profile/profile';
 import { formFrom, profileFrom } from '../../features/profile/profile-form';
-import { kRankRoles, withoutGaps } from '../../features/profile/ranks';
+import { kRankNames, kRankRoles, kTiers, withoutGaps } from '../../features/profile/ranks';
 import { rankEmblem } from '../../lib/art';
 import { cn } from '../../lib/cn';
-import { RankCheck, ranksToCheck } from './rank-check';
+import { RankCheck, ranksToCheck, withRank } from './rank-check';
 
 // Everything read from the hero pages that can be checked against the game
 const kShownStats = ['Eliminations', 'Deaths', 'Final Blows', 'Hero Damage Done', 'Healing Done', 'Assists', 'Weapon Accuracy'];
@@ -63,10 +63,24 @@ export function SetupPage({ profile, roles, read, onClosed }: {
     formFrom(read ? withImport(profile, read.career, read.zeros, read.hours) : profile, names));
   // An import from before an update has no ranks
   const [ranks, setRanks] = useState(() => ranksToCheck(read?.ranks || {}, profile?.seasonRanks));
+  // With only this season's ranks there's nothing to add to the list below
+  const [hasSeasons] = useState(() => Object.keys(read?.ranks || {}).length > 0 || Object.keys(ranks).some(season => season !== 'current'));
   const [error, setError] = useState('');
   const shown = read ? [...Object.keys(read.career), ...read.unsure] : names;
   const change = (hero: string, part: Partial<typeof form.heroes[string]>) =>
     setForm({ ...form, heroes: { ...form.heroes, [hero]: { ...form.heroes[hero], ...part } } });
+
+  // This season's rank is the same one in both lists. Open Queue has no seasons.
+  const rankIn = (ladder: string) => ranks.current?.[ladder]?.final || form.ranks[ladder] || '';
+  const setRank = (ladder: string, rank: string) => {
+    const isOpen = ladder === 'Open Queue';
+
+    setForm({ ...form, ranks: { ...form.ranks, [ladder]: isOpen ? rank : '' } });
+
+    if (!isOpen) {
+      setRanks(withRank(ranks, { season: 'current', role: ladder, column: 'final' }, rank));
+    }
+  };
 
   const save = (e: FormEvent) => {
     e.preventDefault();
@@ -100,7 +114,7 @@ export function SetupPage({ profile, roles, read, onClosed }: {
             {read ? 'Check your numbers' : 'How you play'}
           </PageTitle>
           {read && Object.keys(read.stats).length > 0 && <Averages stats={read.stats} />}
-          {Object.keys(ranks).length > 0 && (
+          {hasSeasons && (
             <Card title="Your rank through the seasons"><RankCheck read={read?.ranks || {}} ranks={ranks} onChange={setRanks} /></Card>
           )}
           <div className="grid grid-cols-[1fr_1.6fr] gap-5">
@@ -114,20 +128,25 @@ export function SetupPage({ profile, roles, read, onClosed }: {
                 ))}
               </div>
             </Card>
-            <Card title="Your ranks">
+            <Card title="Your ranks" note="1 is the highest division of a rank, and 5 the lowest.">
               <div className="grid grid-cols-4 gap-4">
                 {kLadders.map(ladder => (
                   <label key={ladder} className="flex flex-col gap-2 text-sm">
                     <span className="flex h-7 items-center gap-2">
                       {ladder === 'Open Queue' ? '6v6 Open Queue' : ladder}
-                      {form.ranks[ladder] && <Picture src={rankEmblem(form.ranks[ladder])} className="h-7" />}
+                      {rankIn(ladder) && <Picture src={rankEmblem(rankIn(ladder))} className="h-7" />}
                     </span>
                     <select
-                      className="field" value={form.ranks[ladder] || ''}
-                      onChange={({ target: { value } }) => setForm({ ...form, ranks: { ...form.ranks, [ladder]: value } })}
+                      className="field" value={rankIn(ladder)}
+                      onChange={({ target: { value } }) => setRank(ladder, value)}
                     >
                       <option value="">Not set</option>
-                      {kRanks.map(rank => <option key={rank}>{rank}</option>)}
+                      {rankIn(ladder) && !kRankNames.includes(rankIn(ladder)) && <option>{rankIn(ladder)}</option>}
+                      {[...kTiers].reverse().map(tier => (
+                        <optgroup key={tier} label={tier}>
+                          {[1, 2, 3, 4, 5].map(division => <option key={division}>{`${tier} ${division}`}</option>)}
+                        </optgroup>
+                      ))}
                     </select>
                   </label>
                 ))}

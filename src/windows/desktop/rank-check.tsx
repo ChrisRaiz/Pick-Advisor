@@ -20,7 +20,7 @@ const placesIn = (read: Record<string, SeasonEmblems>): Place[] => Object.keys(r
   Object.keys(read[season]).flatMap(role => kColumns.filter(column => read[season][role][column])
     .map(column => ({ season, role, column, emblem: read[season][role][column] }))));
 
-function withRank(history: RankHistory, { season, role, column }: Omit<Place, 'emblem'>, rank: string | undefined): RankHistory {
+export function withRank(history: RankHistory, { season, role, column }: Omit<Place, 'emblem'>, rank: string | undefined): RankHistory {
   return { ...history, [season]: { ...history[season], [role]: { ...history[season]?.[role], [column]: rank } } };
 }
 
