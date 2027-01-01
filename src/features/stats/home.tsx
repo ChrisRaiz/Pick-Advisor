@@ -25,6 +25,8 @@ import type { MatchStats } from './match-stats';
 import { RankChart, RankTable } from './rank-chart';
 import { RankEmblem } from './rank-emblem';
 import { RankLadder } from './rank-ladder';
+import { topHero } from './top-hero';
+import type { TopHero } from './top-hero';
 
 // Two points make a line, but not a history
 const kFewestSeasons = 3;
@@ -114,7 +116,7 @@ function Form({ matches }: { matches: MatchStats[] }) {
 }
 
 function Banner({ stats: { profile, roles }, favourite, onImport, onType }: {
-  stats: Stats, favourite?: PlayedHero, onImport: () => void, onType: () => void
+  stats: Stats, favourite?: TopHero, onImport: () => void, onType: () => void
 }) {
   const ladders = profile?.format === '6v6' ? ['Open Queue'] : kRankRoles;
   const ranked = ladders.filter(ladder => rankNow(profile, ladder))
@@ -156,7 +158,7 @@ function Banner({ stats: { profile, roles }, favourite, onImport, onType }: {
       </div>
       {favourite && (
         <div className="rise shrink-0 border-r-4 border-accent bg-linear-to-l from-page/85 to-transparent py-3 pr-4 pl-20 text-right [text-shadow:0_2px_10px_#000c]">
-          <p className="text-sm text-text">Your most played hero</p>
+          <p className="text-sm text-text">{favourite.isThisSeason ? 'Your most played this season' : 'Your most played hero'}</p>
           <p className="display mt-1 flex items-center justify-end gap-3 text-5xl text-text"><RoleIcon role={roles[favourite.name]} size={26} />{favourite.name}</p>
         </div>
       )}
@@ -171,6 +173,7 @@ export function Home({ stats, onImport, onType, onMatches, onHero }: {
   const played: PlayedHero[] = Object.entries(profile?.career || {}).filter(([, { games }]) => games)
     .sort(([, a], [, b]) => b.games - a.games)
     .map(([name, { games, wins }]) => ({ name, games, role: roles[name], winRate: Math.round(wins / games * 100) }));
+  const favourite = topHero(profile);
   const games = played.reduce((sum, hero) => sum + hero.games, 0);
   const wins = played.reduce((sum, { name }) => sum + profile.career[name].wins, 0);
   const history = profile?.seasonRanks || {};
@@ -186,9 +189,9 @@ export function Home({ stats, onImport, onType, onMatches, onHero }: {
 
   return (
     <>
-      <Backdrop hero={played[0]?.name || kWelcome} />
+      <Backdrop hero={favourite?.name || kWelcome} />
       <div className="relative flex flex-col gap-7">
-        <Banner stats={stats} favourite={played[0]} onImport={onImport} onType={onType} />
+        <Banner stats={stats} favourite={favourite} onImport={onImport} onType={onType} />
         {games > 0 && (
           <div className="grid grid-cols-4 gap-4">
             <Tile label="Win rate" value={<span className="text-4xl"><CountUp value={wins / games * 100} />%</span>} note="Without draws"><WinRing rate={wins / games} /></Tile>
