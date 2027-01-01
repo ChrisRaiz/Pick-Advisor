@@ -56,17 +56,18 @@ const kEven = 50;
 const sum = (values: number[]) => values.reduce((total, v) => total + v, 0);
 const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value));
 
-const lookup = (table: Table, a: string, b: string): number | undefined => table[a] && table[a][b];
+export const lookup = (table: Table, a: string, b: string): number | undefined => table[a] && table[a][b];
 
-function matchup(b: Baseline, hero: string, enemy: string) {
+// Points a hero gains against an enemy hero, whichever way round the statistics have them
+export function matchup(b: Baseline, hero: string, enemy: string) {
   return lookup(b.matchups, hero, enemy) ?? -(lookup(b.matchups, enemy, hero) ?? 0);
 }
 
-function teamSynergy(b: Baseline, team: string[]) {
-  return sum(team.map((hero, i) => sum(team.slice(i + 1).map(
-    ally => lookup(b.synergies, hero, ally) ?? lookup(b.synergies, ally, hero) ?? 0
-  ))));
-}
+export const synergy = (b: Baseline, hero: string, ally: string) =>
+  lookup(b.synergies, hero, ally) ?? lookup(b.synergies, ally, hero) ?? 0;
+
+const teamSynergy = (b: Baseline, team: string[]) =>
+  sum(team.map((hero, i) => sum(team.slice(i + 1).map(ally => synergy(b, hero, ally)))));
 
 function newHeroPenalty(hero: string, { baseline, tailoring, traits, weights, hours = {} }: Context) {
   const own = traits[hero];
