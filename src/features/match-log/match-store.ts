@@ -26,6 +26,11 @@ export async function saveMatch(match: MatchRecord): Promise<void> {
   await request('readwrite', store => store.put(match));
 }
 
+// Recorded and imported ones
+export async function deleteMatches(): Promise<void> {
+  await request('readwrite', store => store.clear());
+}
+
 // Oldest first
 export function loadMatches(): Promise<MatchRecord[]> {
   return request('readonly', store => store.getAll());

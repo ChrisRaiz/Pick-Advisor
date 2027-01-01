@@ -28,6 +28,8 @@ export interface Stats {
   // Heroes with a finished hero page, most games first
   heroes: HeroLine[];
   matches: MatchStats[];
+  // Including unranked and unfinished ones
+  hasMatches: boolean;
   // Of every hero in the game
   roles: Record<string, string>;
 }
@@ -44,6 +46,7 @@ export async function loadStats(): Promise<Stats> {
   return {
     profile,
     roles: Object.fromEntries(Object.entries(traits).map(([hero, { role }]) => [hero, role])),
+    hasMatches: records.length > 0,
     matches: matchStats(records, Object.keys(traits), mapModes),
     heroes: Object.entries(profile?.stats || {}).filter(([hero]) => traits[hero]).map(([hero, seasons]) => {
       const { role } = traits[hero];

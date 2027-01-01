@@ -5,11 +5,13 @@ import { Button } from '../../components/button';
 import { Card, Note } from '../../components/card';
 import { DataTable } from '../../components/data-table';
 import { PageTitle } from '../../components/page-title';
+import { Tab, TabList, TabPanel, Tabs } from '../../components/tabs';
 import { numberText } from '../../features/career-import/career-import';
 import type { GuideStep } from '../../features/career-import/career-import';
 import { sendImportCommand } from '../../features/career-import/career-state';
 import type { ImportStatus } from '../../features/career-import/career-state';
 import { cn } from '../../lib/cn';
+import { MatchTable } from './match-check';
 
 const kWaiting = 'Open Overwatch and stay in the main menu. The guide continues by itself after a match.';
 
@@ -20,8 +22,18 @@ const kProfilePage: Box[] = [
   ...[55, 66, 77, 88, 99, 110].map((y): Box => [159, y, 73, 8])
 ];
 
+const kTabsInGame: Box[] = [0, 1, 2, 3, 4].map(i => [14 + i * 27, 3, 22, 5]);
+const kReports: Box[] = [...kTabsInGame, [6, 20, 228, 15], [6, 47, 40, 6], [6, 54, 40, 6], [6, 61, 40, 6], ...[47, 56, 65, 74, 83, 92, 101].map((y): Box => [54, y, 175, 8])];
+
+interface ImportStep {
+  title: string;
+  text: string;
+  boxes: Box[];
+  click?: Box;
+}
+
 // Where things are on each page, with what to click marked. In place of pictures of the game.
-const kSteps: { title: string, text: string, boxes: Box[], click?: Box }[] = [
+const kSteps: ImportStep[] = [
   { title: 'Open your Career Profile', text: 'From the main menu.', boxes: [[10, 26, 80, 20], [10, 104, 145, 18]], click: [220, 3, 14, 12] },
   {
     title: 'Show two lists', text: 'Games Won and Win Percentage. Each hero gets a tick, and you can stop at the first zero.',
@@ -37,10 +49,20 @@ const kSteps: { title: string, text: string, boxes: Box[], click?: Box }[] = [
   }
 ];
 
+const kMatchSteps: ImportStep[] = [
+  { title: 'Open your match history', text: 'In your Career Profile, choose History, then Game Reports.', boxes: kReports.slice(0, 6), click: [6, 54, 40, 6] },
+  { title: 'Open a ranked match', text: 'Click it, then View Game Reports. The app marks the ones it already has.', boxes: kReports, click: [54, 56, 175, 8] },
+  {
+    title: 'Add your damage', text: 'Optional: choose Personal, then All Heroes. It takes two more clicks per match.',
+    boxes: [[14, 3, 22, 5], [41, 3, 22, 5], ...[26, 56, 86].flatMap((y): Box[] => [[49, y, 60, 28], [111, y, 60, 28]])], click: [6, 36, 40, 6]
+  },
+  kSteps[3]
+];
+
 const Drawing = ({ boxes, click }: { boxes: Box[], click?: Box }) => (
   <svg viewBox="0 0 240 135" aria-hidden="true" className="block w-full border-b border-line bg-linear-to-br from-raised to-page">
     <rect width="240" height="17" fill="var(--color-page)" />
-    {[8, 48, 88, 128].map(x => <rect key={x} x={x} y="6" width="30" height="5" fill="var(--color-line)" />)}
+    {!boxes.some(([, y]) => y < 17) && [8, 48, 88, 128].map(x => <rect key={x} x={x} y="6" width="30" height="5" fill="var(--color-line)" />)}
     {boxes.map(([x, y, width, height]) => <rect key={`${x} ${y}`} x={x} y={y} width={width} height={height} fill="var(--color-line)" />)}
     {click && <rect x={click[0]} y={click[1]} width={click[2]} height={click[3]} fill="var(--color-accent)" fillOpacity=".35" stroke="var(--color-accent)" strokeWidth="2" />}
     {click && <path d="M0 0v17l4.2-4 3 6.5 3-1.3-3-6.5h6z" transform={`translate(${click[0] + click[2] / 2 - 2} ${click[1] + click[3] / 2})`} fill="var(--color-text)" stroke="var(--color-black)" />}
@@ -54,7 +76,66 @@ const Fact = ({ title, children }: { title: string, children: ReactNode }) => (
   </div>
 );
 
-function Intro({ onType }: { onType: () => void }) {
+const Steps = ({ steps }: { steps: ImportStep[] }) => (
+  <ol className="grid grid-cols-2 gap-4 min-[1500px]:grid-cols-4">
+    {steps.map(({ title, text, boxes, click }, i) => (
+      <li key={title} className="panel overflow-hidden">
+        <Drawing boxes={boxes} click={click} />
+        <div className="flex gap-4 p-5">
+          <span className="display grid h-10 w-9 shrink-0 -skew-x-6 place-items-center bg-accent text-2xl text-on-accent">{i + 1}</span>
+          <div>
+            <h2 className="display text-2xl">{title}</h2>
+            <p className="mt-1.5 text-[15px] leading-snug text-muted">{text}</p>
+          </div>
+        </div>
+      </li>
+    ))}
+  </ol>
+);
+
+// The same for both imports
+const kGoes = 'It stays on this PC, and nothing is sent anywhere. Pictures of the page are never saved as files and are dropped once read.';
+const kClicks = 'You do. The app never controls the game, and you can stop at any time.';
+
+const Intro = ({ onType }: { onType: () => void }) => (
+  <Tabs defaultValue="stats" className="flex flex-col gap-6">
+    <PageTitle note="Open a few pages in Overwatch, and the app reads the numbers for you.">Import</PageTitle>
+    <TabList aria-label="What to import" className="self-start">
+      <Tab value="stats">Hero stats</Tab>
+      <Tab value="matches">Match history</Tab>
+    </TabList>
+    <TabPanel value="stats"><StatsIntro onType={onType} /></TabPanel>
+    <TabPanel value="matches"><MatchesIntro /></TabPanel>
+  </Tabs>
+);
+
+const MatchesIntro = () => (
+  <div className="grid grid-cols-[1fr_380px] items-start gap-6">
+    <div className="flex min-w-0 flex-col gap-6">
+      <Steps steps={kMatchSteps} />
+      <Card title="Before you start">
+        <dl className="grid grid-cols-2 gap-x-8 gap-y-5">
+          <Fact title="What it reads">
+            Each ranked match you open: the map, score, date, length, the heroes you played and your own numbers. The
+            Teams page is never read, since it shows other players.
+          </Fact>
+          <Fact title="Where it goes">{kGoes}</Fact>
+          <Fact title="Why">So the advice knows how you do on each map and mode, which your career totals don't say.</Fact>
+          <Fact title="Who does the clicking">{kClicks}</Fact>
+        </dl>
+      </Card>
+    </div>
+    <section className="panel flex flex-col gap-5 p-6">
+      <p className="text-lg leading-snug font-semibold">The game clears this list with every patch</p>
+      <p className="text-[15px] leading-relaxed text-muted">
+        Matches you played with Pick Advisor open are recorded already and don't need this. Import the others before the next patch.
+      </p>
+      <Button onClick={() => sendImportCommand('startHistory')}>Start import</Button>
+    </section>
+  </div>
+);
+
+function StatsIntro({ onType }: { onType: () => void }) {
   const [wantsRanks, setWantsRanks] = useState<boolean>();
   const [isMissing, setMissing] = useState(false);
   const first = useRef<HTMLInputElement>(null);
@@ -71,37 +152,20 @@ function Intro({ onType }: { onType: () => void }) {
   return (
     <div className="grid grid-cols-[1fr_380px] items-start gap-6">
       <div className="flex min-w-0 flex-col gap-6">
-        <PageTitle note="Open a few pages in Overwatch, and the app reads the numbers for you.">Import your stats</PageTitle>
-        <ol className="rise grid grid-cols-2 gap-4 min-[1500px]:grid-cols-4">
-          {kSteps.map(({ title, text, boxes, click }, i) => (
-            <li key={title} className="panel overflow-hidden">
-              <Drawing boxes={boxes} click={click} />
-              <div className="flex gap-4 p-5">
-                <span className="display grid h-10 w-9 shrink-0 -skew-x-6 place-items-center bg-accent text-2xl text-on-accent">{i + 1}</span>
-                <div>
-                  <h2 className="display text-2xl">{title}</h2>
-                  <p className="mt-1.5 text-[15px] leading-snug text-muted">{text}</p>
-                </div>
-              </div>
-            </li>
-          ))}
-        </ol>
+        <Steps steps={kSteps} />
         <Card title="Before you start">
           <dl className="grid grid-cols-2 gap-x-8 gap-y-5">
             <Fact title="What it reads">
               Your ranked wins and win rate on each hero, this season and last season. If you like, also your rank in each
               season, your all-time hours on each hero, and your exact games and averages from each hero's Statistics page.
             </Fact>
-            <Fact title="Where it goes">
-              It stays on this PC, and nothing is sent anywhere. Pictures of the page are never saved as files and are
-              dropped once read.
-            </Fact>
+            <Fact title="Where it goes">{kGoes}</Fact>
             <Fact title="Why">So the advice fits you before the app has seen many of your matches.</Fact>
-            <Fact title="Who does the clicking">You do. The app never controls the game, and you can stop at any time.</Fact>
+            <Fact title="Who does the clicking">{kClicks}</Fact>
           </dl>
         </Card>
       </div>
-      <section className="rise panel flex flex-col gap-5 p-6">
+      <section className="panel flex flex-col gap-5 p-6">
         <fieldset className="flex flex-col gap-3">
           <legend className="mb-3 text-lg leading-snug font-semibold">Have you been ranked in three or more seasons?</legend>
           {([['Yes, read my rank in each season too', true], ['No, skip that', false]] as const).map(([label, value]) => (
@@ -124,7 +188,7 @@ function Intro({ onType }: { onType: () => void }) {
 }
 
 // Follows the guide in the game, with room for every number
-function Live({ step }: { step: GuideStep | null }) {
+function Live({ step, heroes: names }: { step: GuideStep | null, heroes: string[] }) {
   const all: GuideStep['checks'] = step?.checks || [];
   // The hero pages have their own numbers, so they get no column
   const checks = all.filter(({ total }) => !total);
@@ -138,7 +202,7 @@ function Live({ step }: { step: GuideStep | null }) {
       </div>
       {step && (
         <p className="text-[15px] text-muted">
-          {step.screen ? `The app sees: ${step.screen}.` : "The app doesn't see the Overview or Statistics page of your Career Profile."}
+          {step.screen ? `The app sees: ${step.screen}.` : "The app doesn't see a page it can read yet."}
         </p>
       )}
       <div className="grid grid-cols-[330px_1fr] items-start gap-5">
@@ -150,7 +214,7 @@ function Live({ step }: { step: GuideStep | null }) {
                   <span className={cn('absolute inset-y-0 -left-1.5 w-4 -skew-x-12', done ? 'bg-good' : isActive ? 'bg-accent' : 'bg-line')} />
                   <span className={cn('block', isActive && 'font-semibold')}>{name}</span>
                   <span className="block text-sm text-muted">
-                    {total ? `${done ? '✓ ' : ''}${count} of ${total}` : done ? `✓ Finished, ${count} heroes`
+                    {total ? `${done ? '✓ ' : ''}${count} of ${total}` : step.matches ? `${count} read` : done ? `✓ Finished, ${count} heroes`
                       : isActive ? `Reading, ${count} so far` : count ? `Unfinished, ${count} so far` : 'Not started'}
                   </span>
                 </li>
@@ -159,7 +223,7 @@ function Live({ step }: { step: GuideStep | null }) {
           </Card>
         )}
         <Card title="Read so far" className={all.length ? undefined : 'col-span-2'}>
-          {heroes.length ? (
+          {step?.matches?.length ? <MatchTable matches={step.matches} heroes={names} /> : heroes.length ? (
             <DataTable
               head={['Hero', ...checks.map(({ name }) => name)]}
               rows={heroes.map(hero => [hero, ...checks.map(({ list, values, done }) => {
@@ -168,16 +232,16 @@ function Live({ step }: { step: GuideStep | null }) {
                 return found ? numberText(list, found[1]) : done ? '0' : '';
               })])}
             />
-          ) : <Note>Each hero shows up here once their number is read.</Note>}
+          ) : <Note>{step?.matches ? 'Each match shows up here once its report is read.' : 'Each hero shows up here once their number is read.'}</Note>}
         </Card>
       </div>
     </div>
   );
 }
 
-export const ImportPage = ({ status, step, onType }: { status: ImportStatus, step: GuideStep | null, onType: () => void }) => (
+export const ImportPage = ({ status, step, heroes, onType }: { status: ImportStatus, step: GuideStep | null, heroes: string[], onType: () => void }) => (
   <>
     <Backdrop map="Numbani" isDim />
-    <div className="relative">{status === 'off' ? <Intro onType={onType} /> : <Live step={status === 'running' ? step : null} />}</div>
+    <div className="relative">{status === 'off' ? <Intro onType={onType} /> : <Live step={status === 'running' ? step : null} heroes={heroes} />}</div>
   </>
 );

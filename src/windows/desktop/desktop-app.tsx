@@ -3,11 +3,13 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import type { ImportResult } from '../../features/career-import/career-import';
 import {
-  clearImport, guideStep, importStatus, onGuideStep, onImportResult, onImportStatus, sendImportCommand, takeImportResult
+  clearImport, guideStep, importStatus, onGuideStep, onImportMatches, onImportResult, onImportStatus, sendImportCommand, takeImportMatches,
+  takeImportResult
 } from '../../features/career-import/career-state';
 import { kWaiting } from '../../features/live-advice/live-match';
 import { LivePage } from '../../features/live-advice/live-page';
 import { liveNow, onLive } from '../../features/live-advice/live-state';
+import type { MatchRecord } from '../../features/match-log/match-log';
 import { deleteProfile, loadProfile } from '../../features/profile/profile';
 import { Heroes } from '../../features/stats/heroes';
 import { Home } from '../../features/stats/home';
@@ -19,6 +21,7 @@ import { useAnimation } from '../../lib/animate';
 import { cn } from '../../lib/cn';
 import { setThemeHero } from '../../lib/look';
 import { ImportPage } from './import-page';
+import { MatchCheck } from './match-check';
 import { SettingsPage } from './settings-page';
 import { SetupPage } from './setup-page';
 
@@ -61,6 +64,8 @@ export function DesktopApp() {
   const [error, setError] = useState('');
   // An import that finished while this window was closed is still waiting
   const [read, setRead] = useState<ImportResult | null>(null);
+  // Matches from the game's history that wait to be checked
+  const [found, setFound] = useState<MatchRecord[] | null>(null);
   // Setup stays open behind the other pages until it's saved or cancelled, so that nothing typed is lost
   const [isEditing, setEditing] = useState(false);
   const [status, setStatus] = useState(() => importStatus() || 'off');
@@ -113,11 +118,19 @@ export function DesktopApp() {
         setEditing(true);
         setPage('Setup');
       }
+
+      const matches = takeImportMatches();
+
+      if (matches) {
+        setFound(matches);
+        setPage('Import');
+      }
     };
 
     onImportStatus(() => setStatus(importStatus() || 'off'));
     onGuideStep(() => setStep(guideStep()));
     onImportResult(check);
+    onImportMatches(check);
     check();
     load();
   }, []);
@@ -136,13 +149,15 @@ export function DesktopApp() {
     Live: <LivePage live={live} />,
     Heroes: <Heroes stats={stats} chosen={hero} onChoose={setHero} />,
     Matches: <Matches {...stats} />,
-    Import: <ImportPage status={status} step={step} onType={() => { sendImportCommand('stop'); open('Setup'); }} />,
-    Settings: <SettingsPage hasProfile={!!stats.profile} hero={topHero(stats.profile)?.name} onDelete={deleteAll} />
+    Import: found
+      ? <MatchCheck matches={found} heroes={Object.keys(stats.roles)} onClosed={() => { setFound(null); open('Matches'); }} />
+      : <ImportPage status={status} step={step} heroes={Object.keys(stats.roles)} onType={() => { sendImportCommand('stop'); open('Setup'); }} />,
+    Settings: <SettingsPage hasProfile={!!stats.profile} hasMatches={stats.hasMatches} onMatchesDeleted={load} hero={topHero(stats.profile)?.name} onDelete={deleteAll} />
   };
 
   return (
     <div className="lit-page flex h-full">
-      <Rail page={page} busy={{ Live: isOn && page !== 'Live' && 'Advice for your match', Import: status !== 'off' && 'Import running', Setup: read && 'Numbers to check' }} onOpen={open} />
+      <Rail page={page} busy={{ Live: isOn && page !== 'Live' && 'Advice for your match', Import: found ? 'Matches to check' : status !== 'off' && 'Import running', Setup: read && 'Numbers to check' }} onOpen={open} />
       <main ref={root} className="relative min-w-0 flex-1">
         {error && <p role="alert" className="p-8">Your stats could not be loaded: {error}. Please restart the app.</p>}
         {page !== 'Setup' && (

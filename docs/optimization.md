@@ -63,6 +63,7 @@ Overwolf yet.
 | Load the Heroes, Matches, Import and Setup pages when they're opened | Home doesn't need them. Worth it only if opening the window is slow in Overwolf |
 | Use fonts from the app in the overlays, not from Google | `general.css` loads Roboto from the internet, which delays the first text and fails offline |
 | Show long match lists in parts | Only 10 are shown today, so this matters once there's a full history page |
+| Read only the new rows while the match list is scrolled | The match history import reads all seven rows each time, which takes about a second |
 | Skip loading the stats again when nothing changed | They're loaded each time a page opens |
 
 ## Rules for new work

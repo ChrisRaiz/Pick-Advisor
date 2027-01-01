@@ -26,12 +26,12 @@ function Groups({ title, what, plural, matches, keyOf }: {
 
   return (
     <Card
-      title={title} className="col-span-6" note={isReady ? `Groups with at least ${kFewestInGroup} recorded matches.` : undefined}
+      title={title} className="col-span-6" note={isReady ? `Groups with at least ${kFewestInGroup} matches.` : undefined}
       table={isReady && <WinRateTable rows={rows} what={what} />}
     >
       {isReady ? <WinRateChart rows={rows} /> : (
         <Note>
-          Shows once two {plural} have {kFewestInGroup} matches each. {matches.length} ranked {matches.length === 1 ? 'match is' : 'matches are'} recorded so far.
+          Shows once two {plural} have {kFewestInGroup} matches each. {matches.length} ranked {matches.length === 1 ? 'match is' : 'matches are'} here so far.
         </Note>
       )}
     </Card>
@@ -41,7 +41,7 @@ function Groups({ title, what, plural, matches, keyOf }: {
 function Damage({ matches }: { matches: MatchStats[] }) {
   // Heroes deal very different damage, so only the one played most is compared with itself
   const [hero] = groupMatches(matches, match => match.hero, kFewestInGroup).sort((a, b) => b.matches - a.matches);
-  const groups = hero ? groupMatches(matches.filter(match => match.hero === hero.name), timeOfDay, kFewestInGroup) : [];
+  const groups = hero ? groupMatches(matches.filter(match => match.hero === hero.name && match.damage !== undefined), timeOfDay, kFewestInGroup) : [];
 
   return (
     <Card title="Damage by time of day" className="col-span-6" note={groups.length > 1 ? `Per 10 minutes, in matches played mostly as ${hero.name}.` : undefined}>
@@ -63,7 +63,7 @@ export function Matches({ matches, roles }: Stats) {
       <Backdrop map={matches[matches.length - 1]?.map || kFirstMap} isDim />
       <div className="relative flex flex-col gap-7">
         <div className="flex min-h-[190px] items-end justify-between gap-6">
-          <PageTitle note="Every ranked match you play with Pick Advisor open is recorded on this PC and shows here.">Matches</PageTitle>
+          <PageTitle note="Ranked matches you play with Pick Advisor open are recorded on this PC. Import your match history to add others.">Matches</PageTitle>
           {matches.length > 0 && (
             <dl className="rise panel flex shrink-0 gap-9 px-7 py-4">
               {([['Won', 'victory', 'text-good'], ['Lost', 'defeat', 'text-bad'], ['Draw', 'draw', 'text-muted']] as const).map(([name, result, look]) => (

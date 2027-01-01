@@ -36,7 +36,7 @@ Changing the app name or author in `public/manifest.json` can stop the unpacked 
 - `src/windows/`: one folder per Overwolf window; `background` starts the app and decides which others to show
 - `src/features/advice/`: predictions, swaps and perks
 - `src/features/live-advice/`: what's going on in the match, what earlier ones taught, and the Live page
-- `src/features/career-import/`: guided import of career stats
+- `src/features/career-import/`: guided import of career stats and the match history
 - `src/features/match-log/`: records each match and saves it on the player's PC
 - `src/features/match-screens/`: reads the map vote, bans and final score from the screen
 - `src/features/profile/`: the player's answers, stats and play time

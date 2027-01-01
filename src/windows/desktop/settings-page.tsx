@@ -5,7 +5,7 @@ import { Button } from '../../components/button';
 import { Card, Note } from '../../components/card';
 import { PageTitle } from '../../components/page-title';
 import { Switch } from '../../components/switch';
-import { loadMatches } from '../../features/match-log/match-store';
+import { deleteMatches, loadMatches } from '../../features/match-log/match-store';
 import { mapOf, recordingFile } from '../../features/match-log/recording';
 import { isScreenReadingOn, setScreenReading } from '../../features/match-screens/screen-settings';
 import { isAnimationOn, setAnimation } from '../../lib/animate';
@@ -35,16 +35,16 @@ async function saveRecording(): Promise<string> {
     `Newest: ${mapOf(matches[matches.length - 1]) || 'unknown map'}.`;
 }
 
-function DeleteStats({ onDelete }: { onDelete: () => void }) {
+function Delete({ what, text, onDelete }: { what: string, text: string, onDelete: () => void }) {
   return (
     <AlertDialog.Root>
-      <AlertDialog.Trigger render={<Button look="second" />}>Delete my stats</AlertDialog.Trigger>
+      <AlertDialog.Trigger render={<Button look="second" />}>{`Delete my ${what}`}</AlertDialog.Trigger>
       <AlertDialog.Portal>
         <AlertDialog.Backdrop className="fixed inset-0 z-40 bg-black/70" />
         <AlertDialog.Popup className="panel fixed top-1/2 left-1/2 z-50 w-[480px] -translate-1/2 p-8 outline-none">
-          <AlertDialog.Title className="display text-3xl">Delete my stats?</AlertDialog.Title>
+          <AlertDialog.Title className="display text-3xl">{`Delete my ${what}?`}</AlertDialog.Title>
           <AlertDialog.Description className="mt-3 text-[15px] leading-relaxed text-muted">
-            This deletes your setup answers, ranks and all typed or imported stats, and can't be undone. Recorded matches are kept.
+            {text} This can't be undone.
           </AlertDialog.Description>
           <div className="mt-6 flex gap-3">
             <AlertDialog.Close render={<Button onClick={onDelete} />}>Yes, delete</AlertDialog.Close>
@@ -92,11 +92,18 @@ function LookChoice({ look, title, names }: { look: Look, title: string, names: 
   );
 }
 
-export function SettingsPage({ hasProfile, hero, onDelete }: { hasProfile: boolean, hero?: string, onDelete: () => void }) {
+export function SettingsPage({ hasProfile, hasMatches, hero, onDelete, onMatchesDeleted }: {
+  hasProfile: boolean, hasMatches: boolean, hero?: string, onDelete: () => void, onMatchesDeleted: () => void
+}) {
   const [isReading, setReading] = useState(isScreenReadingOn);
   const [isMoving, setMoving] = useState(isAnimationOn);
-  const [saved, setSaved] = useState('');
+  const [matchesNote, setMatchesNote] = useState('');
   const [isDeleted, setDeleted] = useState(false);
+
+  const removeMatches = () => deleteMatches().then(() => {
+    setMatchesNote('Deleted.');
+    onMatchesDeleted();
+  }, e => setMatchesNote(`Could not delete the matches: ${e?.message || e}`));
 
   return (
     <>
@@ -119,14 +126,17 @@ export function SettingsPage({ hasProfile, hero, onDelete }: { hasProfile: boole
           <LookChoice look="pattern" title="Background style" names={kPatterns} />
         </Card>
         <div className="grid grid-cols-2 gap-5">
-          <Card title="Your recorded matches">
-            <Note>Save them as a file in your Documents folder. Player names are left out.</Note>
-            <Button look="second" className="self-start" onClick={() => saveRecording().then(setSaved, e => setSaved(`Could not save the recording: ${e?.message || e}`))}>Save recording</Button>
-            <p role="status" className="text-sm wrap-anywhere">{saved}</p>
+          <Card title="Your matches">
+            <Note>Recorded while you play, or imported from your match history. A saved file goes in your Documents folder and leaves out player names.</Note>
+            <div className="flex flex-wrap gap-3">
+              <Button look="second" onClick={() => saveRecording().then(setMatchesNote, e => setMatchesNote(`Could not save the file: ${e?.message || e}`))}>Save as a file</Button>
+              {hasMatches && <Delete what="matches" text="This deletes every recorded and imported match. Your stats are kept." onDelete={removeMatches} />}
+            </div>
+            <p role="status" className="text-sm wrap-anywhere">{matchesNote}</p>
           </Card>
           <Card title="Your stats">
             <Note>Your setup answers, ranks, and everything typed or imported.</Note>
-            <div>{hasProfile ? <DeleteStats onDelete={() => { onDelete(); setDeleted(true); }} /> : !isDeleted && <Note>Nothing is saved yet.</Note>}</div>
+            <div>{hasProfile ? <Delete what="stats" text="This deletes your setup answers, ranks and all typed or imported stats. Your matches are kept." onDelete={() => { onDelete(); setDeleted(true); }} /> : !isDeleted && <Note>Nothing is saved yet.</Note>}</div>
             <p role="status" className="text-sm">{isDeleted && !hasProfile ? 'Deleted. Set up again or import your stats whenever you like.' : ''}</p>
           </Card>
         </div>
