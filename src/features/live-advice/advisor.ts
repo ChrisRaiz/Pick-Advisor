@@ -1,4 +1,4 @@
-import { loadBaseline } from '../advice/baseline';
+import { loadBaseline, loadHeroes } from '../advice/baseline';
 import { matchSituations, suggestPerks } from '../advice/perks';
 import type { Context } from '../advice/predict';
 import { buildTailoring } from '../advice/tailoring';
@@ -19,9 +19,9 @@ export async function loadAdvisor(profile: Profile | null, matches: MatchRecord[
   const format = profile?.format || '5v5';
   // 6v6 Open Queue has one rank for every role
   const ranks = kRankRoles.map(role => rankOf(profile, format === '6v6' ? 'Open Queue' : role) || '');
-  const files = await Promise.all(ranks.map(rank => loadBaseline(format, rank)));
-  const { traits, mapModes, mapFeatures, perks } = files[0];
-  const baselineOf = (role: string) => files[kRankRoles.indexOf(role)].baseline;
+  const [{ traits, mapModes, mapFeatures, perks }, ...baselines] =
+    await Promise.all([loadHeroes(), ...ranks.map(rank => loadBaseline(format, rank))]);
+  const baselineOf = (role: string) => baselines[kRankRoles.indexOf(role)];
   const results = (isWanted: (match: MatchRecord) => boolean) =>
     matchResults(matches.filter(isWanted), { baselineOf, traits, mapModes, weights: kWeights }, now);
   const savedAt = profile?.savedAt || 0;

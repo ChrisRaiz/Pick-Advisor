@@ -1,6 +1,6 @@
 import { OWWindow } from '@overwolf/overwolf-api-ts';
 import type { Worker } from 'tesseract.js';
-import { loadBaseline } from '../advice/baseline';
+import { loadHeroes } from '../advice/baseline';
 import { CareerImport } from './career-import';
 import type { GuideStep } from './career-import';
 import {
@@ -131,8 +131,7 @@ export class CareerGuide {
 
   private async start(command: ImportCommand) {
     try {
-      // Every format and rank lists the same heroes
-      const { traits, mapModes } = await loadBaseline('5v5', '');
+      const { traits, mapModes } = await loadHeroes();
 
       clearImport();
       this._heroes = Object.keys(traits);

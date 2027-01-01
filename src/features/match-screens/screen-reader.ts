@@ -1,7 +1,7 @@
 import { OWGames } from '@overwolf/overwolf-api-ts';
 import { createWorker } from 'tesseract.js';
 import type { Worker } from 'tesseract.js';
-import { loadBaseline } from '../advice/baseline';
+import { loadHeroes } from '../advice/baseline';
 import type { Notice } from '../../lib/notice';
 import { kHeight, kWidth } from '../../lib/picture';
 import type { Area, TakePicture } from '../../lib/picture';
@@ -154,7 +154,7 @@ export class ScreenReader {
   }
 
   private async watchMenus() {
-    const { traits, mapModes } = await loadBaseline('5v5', '');
+    const { traits, mapModes } = await loadHeroes();
     const read = menuReader(Object.keys(mapModes), Object.keys(traits));
     let done = false;
     let lastSeen = 0;

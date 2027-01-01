@@ -1,4 +1,4 @@
-import { loadBaseline } from '../advice/baseline';
+import { loadBaseline, loadHeroes } from '../advice/baseline';
 import { loadMatches } from '../match-log/match-store';
 import { loadProfile } from '../profile/profile';
 import type { Profile } from '../profile/profile';
@@ -39,8 +39,8 @@ export async function loadStats(): Promise<Stats> {
   const format = profile?.format || '5v5';
   // 6v6 Open Queue has one rank for every role
   const ranks = kRankRoles.map(role => rankOf(profile, format === '6v6' ? 'Open Queue' : role) || '');
-  const [records, ...baselines] = await Promise.all([loadMatches(), ...ranks.map(rank => loadBaseline(format, rank))]);
-  const { traits, mapModes } = baselines[0];
+  const [records, { traits, mapModes }, ...baselines] =
+    await Promise.all([loadMatches(), loadHeroes(), ...ranks.map(rank => loadBaseline(format, rank))]);
   const games = (line: HeroLine) => Object.values(line.seasons).reduce((sum, season) => sum + season.games, 0);
 
   return {
@@ -51,7 +51,7 @@ export async function loadStats(): Promise<Stats> {
     heroes: Object.entries(profile?.stats || {}).filter(([hero]) => traits[hero]).map(([hero, seasons]) => {
       const { role } = traits[hero];
       const at = kRankRoles.indexOf(role);
-      const typical = baselines[at].baseline.heroes[hero]?.per10;
+      const typical = baselines[at].heroes[hero]?.per10;
 
       return {
         hero, others: ranks[at] ? `${ranks[at]} players` : 'players of all ranks',
