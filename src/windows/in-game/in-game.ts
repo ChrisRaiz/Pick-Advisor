@@ -7,15 +7,13 @@ import {
 import { AppWindow } from "../../lib/app-window";
 import { kHotkeys, kWindowNames, kGamesFeatures } from "../../lib/consts";
 
-import WindowState = overwolf.windows.WindowStateEx;
-
 // More would slow the window down over a match
 const kMaxLines = 200;
 
 // The window displayed in-game while a game is running.
 // It listens to all info events and to the game events listed in the consts.ts file
 // and writes them to the relevant log using <pre> tags.
-// The window also sets up a hotkey (default set in manifest.json) as the minimize/restore hotkey.
+// The background opens and closes it with the hotkey set in manifest.json.
 // Like the background window, it also implements the Singleton design pattern.
 class InGame extends AppWindow {
   private static _instance: InGame;
@@ -29,7 +27,6 @@ class InGame extends AppWindow {
     this._eventsLog = document.getElementById('eventsLog');
     this._infoLog = document.getElementById('infoLog');
 
-    this.setToggleHotkeyBehavior();
     this.setToggleHotkeyText();
   }
 
@@ -89,26 +86,6 @@ class InGame extends AppWindow {
     const hotkeyText = await OWHotkeys.getHotkeyText(kHotkeys.toggle, gameClassId);
     const hotkeyElem = document.getElementById('hotkey');
     hotkeyElem.textContent = hotkeyText;
-  }
-
-  // Sets toggleInGameWindow as the behavior for the show/hide hotkey
-  private async setToggleHotkeyBehavior() {
-    const toggleInGameWindow = async (
-      hotkeyResult: overwolf.settings.hotkeys.OnPressedEvent
-    ): Promise<void> => {
-      console.log(`pressed hotkey for ${hotkeyResult.name}`);
-      const inGameState = await this.getWindowState();
-
-      if (inGameState.window_state === WindowState.NORMAL ||
-        inGameState.window_state === WindowState.MAXIMIZED) {
-        this.currWindow.minimize();
-      } else if (inGameState.window_state === WindowState.MINIMIZED ||
-        inGameState.window_state === WindowState.CLOSED) {
-        this.currWindow.restore();
-      }
-    }
-
-    OWHotkeys.onHotkeyDown(kHotkeys.toggle, toggleInGameWindow);
   }
 
   // Appends a new line to the specified log

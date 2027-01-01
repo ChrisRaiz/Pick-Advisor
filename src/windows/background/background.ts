@@ -17,6 +17,7 @@ import { hideNotice, showNotice } from "../../lib/notice";
 import { ScreenReader } from "../../features/match-screens/screen-reader";
 
 import RunningGameInfo = overwolf.games.RunningGameInfo;
+import WindowState = overwolf.windows.WindowStateEx;
 import AppLaunchTriggeredEvent = overwolf.extensions.AppLaunchTriggeredEvent;
 
 // The background controller holds all of the app's background logic - hence its name. it has
@@ -75,6 +76,7 @@ class BackgroundController {
     });
 
     OWHotkeys.onHotkeyDown(kHotkeys.capture, toggleCapture);
+    OWHotkeys.onHotkeyDown(kHotkeys.toggle, () => this.toggleInGame());
 
     overwolf.extensions.onAppLaunchTriggered.addListener(
       e => this.onAppLaunchTriggered(e)
@@ -109,14 +111,20 @@ class BackgroundController {
   private async showWindows() {
     const inGame = await this.isSupportedGameRunning();
 
-    if (inGame) {
-      this._windows[kWindowNames.inGame].restore();
-    } else {
-      this._windows[kWindowNames.inGame].close();
-    }
-
     if (!inGame || await this.hasSecondMonitor()) {
       this._windows[kWindowNames.desktop].restore();
+    }
+  }
+
+  // It only exists while it's shown, since a window costs the game memory and processing power
+  private async toggleInGame() {
+    const inGame = this._windows[kWindowNames.inGame];
+    const { window_state } = await inGame.getWindowState();
+
+    if (window_state === WindowState.NORMAL || window_state === WindowState.MAXIMIZED) {
+      await inGame.close();
+    } else {
+      await inGame.restore();
     }
   }
 
@@ -144,7 +152,6 @@ class BackgroundController {
     if (info.isRunning) {
       this._gameEvents.start();
       this._guide.setGame(true);
-      this._windows[kWindowNames.inGame].restore();
     } else {
       this._gameEvents.stop();
       this._guide.setGame(false);
