@@ -9,6 +9,8 @@ import { loadMatches } from '../../features/match-log/match-store';
 import { mapOf, recordingFile } from '../../features/match-log/recording';
 import { isScreenReadingOn, setScreenReading } from '../../features/match-screens/screen-settings';
 import { isAnimationOn, setAnimation } from '../../lib/animate';
+import { kPatterns, kThemes, lookNow, setLook } from '../../lib/look';
+import type { Look } from '../../lib/look';
 
 function writeFile(path: string, content: string): Promise<void> {
   return new Promise((resolve, reject) => overwolf.io.writeFileContents(
@@ -54,6 +56,42 @@ function DeleteStats({ onDelete }: { onDelete: () => void }) {
   );
 }
 
+// Small previews to choose from. Each one wears its own colours or background style.
+function LookChoice({ look, title, names }: { look: Look, title: string, names: Record<string, string> }) {
+  const [chosen, setChosen] = useState(() => lookNow(look));
+
+  return (
+    <fieldset>
+      <legend className="mb-3 text-base font-semibold text-text">{title}</legend>
+      <div className="grid grid-cols-5 gap-3">
+        {Object.entries(names).map(([name, label]) => (
+          <label key={name} className="group block text-sm text-muted has-checked:text-text">
+            <input
+              type="radio" name={look} value={name} checked={chosen === name} className="peer sr-only"
+              onChange={() => { setLook(look, name); setChosen(name); }}
+            />
+            <span
+              aria-hidden="true" {...{ [`data-${look}`]: name }}
+              className="lit-page relative block h-20 overflow-hidden rounded-[3px] border border-line transition group-hover:-translate-y-0.5 group-hover:border-muted peer-checked:outline-2 peer-checked:outline-offset-2 peer-checked:outline-accent peer-focus-visible:outline-2 peer-focus-visible:outline-offset-4 peer-focus-visible:outline-text"
+            >
+              {/* Drawn three times over, since one is too faint to compare at this size */}
+              <span className="absolute inset-0 [background-image:var(--pattern),var(--pattern),var(--pattern)]" />
+              {look === 'theme' && (
+                <span className="absolute inset-x-3 bottom-0 flex h-11 flex-col gap-1.5 border border-b-0 border-line bg-panel p-2">
+                  <span className="h-2 w-3/5 -skew-x-12 bg-accent" />
+                  <span className="h-1 w-4/5 bg-muted/60" />
+                  <span className="h-1 w-2/5 bg-muted/60" />
+                </span>
+              )}
+            </span>
+            <span className="mt-2 block">{label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 export function SettingsPage({ hasProfile, onDelete }: { hasProfile: boolean, onDelete: () => void }) {
   const [isReading, setReading] = useState(isScreenReadingOn);
   const [isMoving, setMoving] = useState(isAnimationOn);
@@ -72,8 +110,12 @@ export function SettingsPage({ hasProfile, onDelete }: { hasProfile: boolean, on
           </Switch>
           <Switch label="Animations" checked={isMoving} onChange={on => { setAnimation(on); setMoving(on); }}>
             Heroes, backgrounds and whatever you point at move. It all stops while you use another program, so it takes
-          nothing from your matches. The Windows setting for less motion turns it off as well.
+            nothing from your matches. The Windows setting for less motion turns it off as well.
           </Switch>
+        </Card>
+        <Card title="Look">
+          <LookChoice look="theme" title="Colours" names={kThemes} />
+          <LookChoice look="pattern" title="Background style" names={kPatterns} />
         </Card>
         <div className="grid grid-cols-2 gap-5">
           <Card title="Your recorded matches">

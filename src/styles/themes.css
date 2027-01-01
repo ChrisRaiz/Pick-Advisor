@@ -1,0 +1,92 @@
+/* Each theme's colours. app.css gives them their names, and look.ts lists the themes for Settings. Before changing a
+   panel colour, check the role colours on it for colour blindness again. */
+[data-theme="midnight"] {
+  --color-page: #0c1120;
+  --color-panel: #161d34;
+  --color-panel-light: #1d2643;
+  --color-panel-dark: #141a30;
+  --color-raised: #212b4a;
+  --color-line: #33406a;
+  --color-muted: #aab3d4;
+  --color-accent: #ff9c1a;
+  --color-accent-soft: #ffb653;
+  --color-on-accent: #160d02;
+  --color-glow: #2a3f7a;
+}
+
+[data-theme="crimson"] {
+  --color-page: #15090f;
+  --color-panel: #26121b;
+  --color-panel-light: #311823;
+  --color-panel-dark: #210f17;
+  --color-raised: #3a1c29;
+  --color-line: #64344a;
+  --color-muted: #d3b0bd;
+  --color-accent: #f6bd3a;
+  --color-accent-soft: #ffd477;
+  --color-on-accent: #1a1001;
+  --color-glow: #8a2443;
+}
+
+[data-theme="violet"] {
+  --color-page: #100a20;
+  --color-panel: #1e1536;
+  --color-panel-light: #291c48;
+  --color-panel-dark: #1b1231;
+  --color-raised: #2f2153;
+  --color-line: #4e3b85;
+  --color-muted: #bbafdd;
+  --color-accent: #c48bff;
+  --color-accent-soft: #dab6ff;
+  --color-on-accent: #14052a;
+  --color-glow: #6a2f9c;
+}
+
+[data-theme="aurora"] {
+  --color-page: #06161b;
+  --color-panel: #0e252c;
+  --color-panel-light: #14313a;
+  --color-panel-dark: #0c2128;
+  --color-raised: #173a45;
+  --color-line: #2c5c6a;
+  --color-muted: #a3c4cc;
+  --color-accent: #3fd6f2;
+  --color-accent-soft: #93e9fb;
+  --color-on-accent: #01161b;
+  --color-glow: #0f6d6c;
+}
+
+[data-theme="graphite"] {
+  --color-page: #0f1012;
+  --color-panel: #1b1c20;
+  --color-panel-light: #232529;
+  --color-panel-dark: #18191c;
+  --color-raised: #2a2c32;
+  --color-line: #454851;
+  --color-muted: #b4b7c0;
+  --color-accent: #ffd23e;
+  --color-accent-soft: #ffe38a;
+  --color-on-accent: #171201;
+  --color-glow: #3c414c;
+}
+
+/* Background styles, drawn over pictures and the page */
+[data-pattern="honeycomb"] {
+  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='42' height='72.74'%3E%3Cpath d='M21 0v12.12L0 24.25v24.25l21 12.12v12.12M21 12.12l21 12.13M42 48.5L21 60.62M0 24.25L0 48.5' fill='none' stroke='%23fff' stroke-opacity='.05'/%3E%3C/svg%3E");
+}
+
+[data-pattern="shards"] {
+  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='140'%3E%3Cpath d='M0 0L70 50L160 0z' fill='%23fff' fill-opacity='.022'/%3E%3Cpath d='M70 50L160 140H40z' fill='%23000' fill-opacity='.1'/%3E%3Cpath d='M0 0L70 50L160 0M70 50L40 140M70 50L160 140M0 0L40 140M160 0V140M0 0H160' fill='none' stroke='%23fff' stroke-opacity='.05'/%3E%3C/svg%3E");
+}
+
+[data-pattern="waves"] {
+  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='60'%3E%3Cpath d='M0-5q60-22 120 0t120 0M0 15q60-22 120 0t120 0M0 35q60-22 120 0t120 0M0 55q60-22 120 0t120 0' fill='none' stroke='%23fff' stroke-opacity='.05'/%3E%3C/svg%3E");
+}
+
+[data-pattern="grid"] {
+  --pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Cpath d='M-3 .5H4M.5-3V4' stroke='%23fff' stroke-opacity='.16'/%3E%3Cpath d='M0 .5H48M.5 0V48' fill='none' stroke='%23fff' stroke-opacity='.05'/%3E%3C/svg%3E");
+}
+
+[data-pattern="none"] {
+  --pattern: none;
+}

@@ -21,7 +21,7 @@ export function Backdrop({ hero, map, isDim }: { hero?: string, map?: string, is
 
   return (
     <div ref={root} aria-hidden="true" className="pointer-events-none absolute top-0 right-[max(0px,calc((100%-1500px)/2))] w-full max-w-[1500px]">
-      <div ref={box}><canvas ref={canvas} className="block w-full" style={{ height: kHeight }} /></div>
+      <div ref={box}><canvas ref={canvas} className="block w-full text-accent-soft" style={{ height: kHeight }} /></div>
     </div>
   );
 }

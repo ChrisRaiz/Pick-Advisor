@@ -156,7 +156,8 @@ export function playScene(canvas: HTMLCanvasElement, boxWidth: number, boxHeight
       context.drawImage(turned.canvas, width - hero.width, 0);
     }
 
-    context.fillStyle = '#ffd9a0';
+    // The theme's accent, from the canvas's text colour
+    context.fillStyle = getComputedStyle(canvas).color;
 
     for (let i = 0; i < kSpecks && back; i++) {
       // Spread by the golden ratio, which looks random and never clumps

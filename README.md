@@ -41,7 +41,7 @@ Changing the app name or author in `public/manifest.json` can stop the unpacked 
 - `src/features/profile/`: the player's answers, stats and play time
 - `src/features/stats/`: the Home, Heroes and Matches pages, and the numbers behind them
 - `src/components/`: shared React components
-- `src/styles/`: colours, fonts and Tailwind for the desktop window
+- `src/styles/`: fonts, colour themes, background styles and Tailwind for the desktop window
 - `src/lib/`: shared tools; `consts.ts` has the game ID, game events and hotkey names, which must match the manifest
 
 The desktop window is built with React. The small windows over the game stay plain TypeScript, to stay out of the game's way.

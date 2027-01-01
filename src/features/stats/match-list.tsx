@@ -77,7 +77,7 @@ export const MatchList = ({ matches, roles }: Props) => (
         <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[56%] overflow-hidden">
           {match.map && <Picture src={mapPicture(match.map)} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-108" />}
         </span>
-        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[57%] bg-linear-to-r from-page/80 via-page/45 to-[#1a2240]" />
+        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[57%] bg-linear-to-r from-page/80 via-page/45 to-raised" />
         <span aria-hidden="true" className={cn('absolute inset-y-0 left-0 w-1.5 transition-all duration-300 group-hover:w-3', (kResults[match.result] || kUnknown).colour)} />
         <div className="relative w-28"><Result result={match.result} /></div>
         <div className="relative min-w-0 flex-1 [text-shadow:0_1px_6px_#000c]">

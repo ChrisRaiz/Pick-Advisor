@@ -1,4 +1,5 @@
 @import "tailwindcss" source("..");
+@import "./themes.css";
 
 @font-face {
   font-family: "Barlow";
@@ -24,21 +25,25 @@
   --font-display: "Barlow Condensed", "Barlow", sans-serif;
   --color-*: initial;
   --color-black: #000;
-  --color-page: #0c1120;
-  --color-panel: #161d34;
-  --color-raised: #212b4a;
-  --color-line: #33406a;
   --color-text: #f3f5ff;
-  --color-muted: #aab3d4;
-  --color-accent: #ff9c1a;
-  --color-accent-soft: #ffb653;
-  --color-on-accent: #160d02;
   --color-good: #3ddc9f;
   --color-bad: #ff8573;
-  /* Checked together for colour blindness on the panel colour */
+  /* Checked together for colour blindness on the panel colours of every theme */
   --color-tank: #338ced;
   --color-damage: #e76624;
   --color-support: #00a888;
+}
+
+/* These come from the chosen theme, see themes.css */
+@theme inline {
+  --color-page: var(--color-page);
+  --color-panel: var(--color-panel);
+  --color-raised: var(--color-raised);
+  --color-line: var(--color-line);
+  --color-muted: var(--color-muted);
+  --color-accent: var(--color-accent);
+  --color-accent-soft: var(--color-accent-soft);
+  --color-on-accent: var(--color-on-accent);
 }
 
 @layer base {
@@ -91,21 +96,21 @@
    while the player looks at the window (data-watched, see animate.ts). */
 @utility lit-page {
   background:
-    radial-gradient(900px 600px at 100% 100%, #2a3f7a55, transparent 70%),
+    radial-gradient(900px 600px at 100% 100%, color-mix(in srgb, var(--color-glow) 33%, transparent), transparent 70%),
     radial-gradient(700px 500px at 0% 100%, color-mix(in srgb, var(--color-accent) 10%, transparent), transparent 70%),
     var(--color-page);
 }
 
-/* A fine honeycomb over pictures and the page */
+/* The chosen background style over pictures and the page */
 @utility weave {
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='42' height='72.74'%3E%3Cpath d='M21 0v12.12L0 24.25v24.25l21 12.12v12.12M21 12.12l21 12.13M42 48.5L21 60.62M0 24.25L0 48.5' fill='none' stroke='%23b8c8ff' stroke-opacity='.055'/%3E%3C/svg%3E");
+  background-image: var(--pattern);
 }
 
 @utility panel {
   position: relative;
   background:
     linear-gradient(var(--color-accent), var(--color-accent)) 0 0 / 56px 2px no-repeat,
-    linear-gradient(170deg, #1d2643f2, #141a30f2 55%);
+    linear-gradient(170deg, color-mix(in srgb, var(--color-panel-light) 95%, transparent), color-mix(in srgb, var(--color-panel-dark) 95%, transparent) 55%);
   border: 1px solid var(--color-line);
   border-radius: 3px;
   box-shadow: inset 0 1px 0 #ffffff12, 0 14px 30px #00000047;
