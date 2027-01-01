@@ -1,6 +1,7 @@
 import type { MatchRecord } from './match-log';
 
 const kStore = 'matches';
+const kChangeKey = 'matchesChanged';
 
 function request<T>(
   mode: IDBTransactionMode, use: (store: IDBObjectStore) => IDBRequest<T>
@@ -21,14 +22,21 @@ function request<T>(
   });
 }
 
+// Another value after every change, in any window. Ask before loading, so that a change meanwhile isn't missed.
+export const matchesChange = () => localStorage.getItem(kChangeKey);
+
+const noteChange = () => localStorage.setItem(kChangeKey, `${Date.now()} ${Math.random()}`);
+
 // Saving the same match again replaces the earlier copy. Matches stay on this PC.
 export async function saveMatch(match: MatchRecord): Promise<void> {
   await request('readwrite', store => store.put(match));
+  noteChange();
 }
 
 // Recorded and imported ones
 export async function deleteMatches(): Promise<void> {
   await request('readwrite', store => store.clear());
+  noteChange();
 }
 
 // Oldest first

@@ -1,5 +1,5 @@
 import { loadBaseline, loadHeroes } from '../advice/baseline';
-import { loadMatches } from '../match-log/match-store';
+import { loadMatches, matchesChange } from '../match-log/match-store';
 import { loadProfile } from '../profile/profile';
 import type { Profile } from '../profile/profile';
 import { kRankRoles, rankOf } from '../profile/ranks';
@@ -34,20 +34,35 @@ export interface Stats {
   roles: Record<string, string>;
 }
 
+// The recordings are large, and the window loads the stats each time a page opens
+let known: { change: string | null } & Pick<Stats, 'matches' | 'hasMatches'> | undefined;
+
+async function loadPlayed(heroes: string[], mapModes: Record<string, string>) {
+  const change = matchesChange();
+
+  if (!known || known.change !== change) {
+    const records = await loadMatches();
+
+    known = { change, hasMatches: records.length > 0, matches: matchStats(records, heroes, mapModes) };
+  }
+
+  return known;
+}
+
 export async function loadStats(): Promise<Stats> {
   const profile = loadProfile();
   const format = profile?.format || '5v5';
   // 6v6 Open Queue has one rank for every role
   const ranks = kRankRoles.map(role => rankOf(profile, format === '6v6' ? 'Open Queue' : role) || '');
-  const [records, { traits, mapModes }, ...baselines] =
-    await Promise.all([loadMatches(), loadHeroes(), ...ranks.map(rank => loadBaseline(format, rank))]);
+  const [{ traits, mapModes }, ...baselines] =
+    await Promise.all([loadHeroes(), ...ranks.map(rank => loadBaseline(format, rank))]);
+  const { matches, hasMatches } = await loadPlayed(Object.keys(traits), mapModes);
   const games = (line: HeroLine) => Object.values(line.seasons).reduce((sum, season) => sum + season.games, 0);
 
   return {
     profile,
     roles: Object.fromEntries(Object.entries(traits).map(([hero, { role }]) => [hero, role])),
-    hasMatches: records.length > 0,
-    matches: matchStats(records, Object.keys(traits), mapModes),
+    hasMatches, matches,
     heroes: Object.entries(profile?.stats || {}).filter(([hero]) => traits[hero]).map(([hero, seasons]) => {
       const { role } = traits[hero];
       const at = kRankRoles.indexOf(role);
