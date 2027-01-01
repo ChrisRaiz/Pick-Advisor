@@ -23,6 +23,7 @@ import type { Stats } from './load-stats';
 import { MatchCards } from './match-list';
 import type { MatchStats } from './match-stats';
 import { RankChart, RankTable } from './rank-chart';
+import { RankEmblem } from './rank-emblem';
 import { RankLadder } from './rank-ladder';
 
 // Two points make a line, but not a history
@@ -136,7 +137,7 @@ function Banner({ stats: { profile, roles }, favourite, onImport, onType }: {
           </Tabs>
         )}
         <div className="flex items-center gap-6">
-          {rank && <Picture src={rankEmblem(rank.name)} className="float h-28 drop-shadow-[0_6px_14px_#000a]" />}
+          {rank && <RankEmblem key={rank.name} rank={rank.name} />}
           <PageTitle
             note={rank ? high !== undefined && `Season high: ${kRankNames[high]}`
               : profile ? `Import your stats or set your ${ladder} rank in Setup.`
