@@ -44,7 +44,7 @@ function HeroStatsTable({ matches, heroes }: { matches: MatchRecord[], heroes: s
   return (
     <DataTable
       textColumns={3} head={['Map', 'Hero', 'Stats']}
-      rows={matchStats(matches, heroes, {}).flatMap(({ map, heroStats }) => Object.entries(heroStats || {}).map(([hero, stats]) =>
+      rows={matchStats(matches, heroes, {}).flatMap(({ map, heroStats }) => Object.entries(heroStats || {}).map(([hero, { stats }]) =>
         [map, hero, Object.entries(stats).map(([name, value]) => `${name} ${value}`).join(', ')]))}
     />
   );

@@ -92,10 +92,12 @@ test('a match is read from its report, with damage once All Heroes is opened', (
 
   const [stats] = matchStats(history.result(), heroes, { Oasis: 'Control' });
 
+  assert.equal(Math.round(stats.heroStats.Vendetta.minutes * 60), 818);
+  stats.heroStats.Vendetta.minutes = 0;
   assert.deepEqual({ ...stats, minutes: Math.round(stats.minutes * 60) }, {
     startedAt: end - 901000, map: 'Oasis', mode: 'Control', result: 'defeat', hero: 'Vendetta', heroes: ['Vendetta'],
     minutes: 818, kills: 27, deaths: 12, assists: 2, damage: 11360, healing: 562, mitigation: 606,
-    heroStats: { Vendetta: { 'Final Blows': '19', 'Projected Edge Accuracy': '44%' } }
+    heroStats: { Vendetta: { minutes: 0, stats: { 'Final Blows': '19', 'Projected Edge Accuracy': '44%' } } }
   });
 });
 

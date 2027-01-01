@@ -10,6 +10,7 @@ import { cn } from '../../lib/cn';
 import { inSeasonOrder, seasonLabel } from '../profile/ranks';
 import { kFewestGames, shownSeason } from './compare';
 import { ComparisonChart, ComparisonTable } from './comparison-chart';
+import { HeroGuide, Insights, OwnMatches } from './hero-guide';
 import type { HeroLine, HeroSeason, Stats } from './load-stats';
 
 const kShown = ['Eliminations', 'Deaths', 'Assists', 'Final Blows', 'Hero Damage Done', 'Healing Done', 'Damage Mitigated'];
@@ -40,26 +41,23 @@ function Averages({ line }: { line: HeroLine }) {
   const { rows, games } = line.seasons[season];
 
   return (
-    <>
-      <Card
-        title={`You next to ${line.others}`}
-        note={`${games} games in ${season === 'current' ? 'this season' : seasonLabel(season)}. Fewer deaths count as better.${
-          games < kFewestGames ? ' With so few games, much of this is chance.' : ''}`}
-        table={rows.length > 0 && <ComparisonTable rows={rows} others={line.others} />}
-      >
-        {rows.length ? <ComparisonChart rows={rows} others={line.others} /> : <Note>There are no averages to compare this hero with.</Note>}
-      </Card>
-      <Card title="Season by season" note="From the game's Statistics page."><Seasons {...line} /></Card>
-    </>
+    <Card
+      title={`You next to ${line.others}`}
+      note={`${games} games in ${season === 'current' ? 'this season' : seasonLabel(season)}. Fewer deaths count as better.${
+        games < kFewestGames ? ' With so few games, much of this is chance.' : ''}`}
+      table={rows.length > 0 && <ComparisonTable rows={rows} others={line.others} />}
+    >
+      {rows.length ? <ComparisonChart rows={rows} others={line.others} /> : <Note>There are no averages to compare this hero with.</Note>}
+    </Card>
   );
 }
 
-export function Heroes({ stats: { heroes, profile, roles }, chosen, onChoose }: {
+export function Heroes({ stats: { heroes, profile, roles, matches, typical }, chosen, onChoose }: {
   stats: Stats, chosen?: string, onChoose: (hero: string) => void
 }) {
   const career = profile?.career || {};
-  const names = Array.from(new Set([...Object.keys(career).filter(hero => career[hero].games), ...heroes.map(({ hero }) => hero)]))
-    .sort((a, b) => (career[b]?.games || 0) - (career[a]?.games || 0));
+  const names = Array.from(new Set([...Object.keys(career).filter(hero => career[hero].games), ...heroes.map(({ hero }) => hero), ...matches.flatMap(match => match.heroes)]))
+    .filter(hero => roles[hero]).sort((a, b) => (career[b]?.games || 0) - (career[a]?.games || 0));
   // The hero can be gone after an import
   const name = names.includes(chosen) ? chosen : names[0];
   const totals = career[name];
@@ -73,6 +71,18 @@ export function Heroes({ stats: { heroes, profile, roles }, chosen, onChoose }: 
       </div>
     );
   }
+
+  const role = roles[name];
+  const { baseline, others } = typical[role];
+  const { pick } = baseline.heroes[name] || {};
+  const banned = baseline.bans?.['All Maps']?.[name];
+  const tiles: [label: string, value: number, unit: string, note: string][] = [
+    ...(totals?.games ? [
+      ['Ranked games', totals.games, '', `${totals.wins} won`], ['Win rate', totals.wins / totals.games * 100, '%', 'Without draws']
+    ] as typeof tiles : []),
+    ...(pick !== undefined ? [['Pick rate', pick, '%', others]] as typeof tiles : []),
+    ...(banned !== undefined ? [['Ban rate', banned, '%', others]] as typeof tiles : [])
+  ];
 
   return (
     <>
@@ -103,21 +113,26 @@ export function Heroes({ stats: { heroes, profile, roles }, chosen, onChoose }: 
         </div>
         <div key={name} className="flex min-w-0 flex-col gap-5">
           <div className="flex min-h-[270px] flex-col justify-end gap-6 pb-2">
-            <PageTitle><span className="flex items-center gap-5 text-8xl"><RoleIcon role={roles[name]} size={44} />{name}</span></PageTitle>
-            {totals && (
-              <dl className="flex gap-3">
-                {([['Ranked games', totals.games, ''], ['Won', totals.wins, ''], ['Win rate', totals.wins / totals.games * 100, '%']] as const).map(([label, value, unit]) => (
-                  <div key={label} className="rise panel flex min-w-36 flex-col-reverse px-5 py-3.5">
-                    <dt className="mt-1 text-sm text-muted">{label}</dt>
-                    <dd className="display text-4xl text-text"><CountUp value={value} />{unit}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
+            <PageTitle><span className="flex items-center gap-5 text-8xl"><RoleIcon role={role} size={44} />{name}</span></PageTitle>
+            <dl className="flex gap-3">
+              {tiles.map(([label, value, unit, note]) => (
+                <div key={label} className="rise panel flex min-w-36 flex-col px-5 py-3.5">
+                  <dt className="order-2 mt-1 text-sm text-text">{label}<span className="block text-[13px] text-muted">{note}</span></dt>
+                  <dd className="display text-4xl text-text"><CountUp value={value} />{unit}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
+          <Insights
+            hero={name} role={role} others={others} baseline={baseline} totals={totals?.games ? totals : undefined} seasons={line?.seasons || {}}
+            allGames={Object.values(career).reduce((sum, { games }) => sum + games, 0)}
+          />
           {line ? <Averages line={line} /> : (
             <Card title="No averages yet"><Note>Import your stats and open the Statistics page of {name}. Your averages then show here, next to other players of your rank.</Note></Card>
           )}
+          <HeroGuide hero={name} roles={roles} matches={matches} baseline={baseline} others={others} />
+          <OwnMatches hero={name} roles={roles} matches={matches} />
+          {line && <Card title="Season by season" note="From the game's Statistics page."><Seasons {...line} /></Card>}
         </div>
       </div>
     </>

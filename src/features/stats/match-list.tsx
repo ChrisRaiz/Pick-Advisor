@@ -71,21 +71,21 @@ export const MatchCards = ({ matches, roles }: Props) => (
 );
 
 export const MatchList = ({ matches, roles }: Props) => (
-  <ul className="flex flex-col gap-2.5">
+  <ul className="@container flex flex-col gap-2.5">
     {[...matches].reverse().map(match => (
-      <li key={match.startedAt} className="group relative flex h-[92px] items-center gap-6 overflow-hidden rounded-[3px] border border-line/70 bg-raised/60 pr-6 pl-8 transition hover:translate-x-1.5 hover:border-muted">
+      <li key={match.startedAt} className="group relative flex h-[92px] items-center gap-4 overflow-hidden rounded-[3px] border border-line/70 bg-raised/60 pr-6 pl-8 transition hover:translate-x-1.5 hover:border-muted @4xl:gap-6">
         <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[56%] overflow-hidden">
           {match.map && <Picture src={mapPicture(match.map)} className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-108" />}
         </span>
         <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[57%] bg-linear-to-r from-page/80 via-page/45 to-raised" />
         <span aria-hidden="true" className={cn('absolute inset-y-0 left-0 w-1.5 transition-all duration-300 group-hover:w-3', (kResults[match.result] || kUnknown).colour)} />
-        <div className="relative w-28"><Result result={match.result} /></div>
+        <div className="relative w-24 @4xl:w-28"><Result result={match.result} /></div>
         <div className="relative min-w-0 flex-1 [text-shadow:0_1px_6px_#000c]">
           <p className="display truncate text-3xl text-text">{match.map || 'Unknown map'}</p>
-          <p className="mt-1 text-sm text-text/90">{match.mode && `${match.mode} · `}{when(match)}</p>
+          <p className="mt-1 truncate text-sm text-text/90">{match.mode && `${match.mode} · `}{when(match)}</p>
         </div>
-        <div className="relative w-44"><Heroes heroes={match.heroes} roles={roles} /></div>
-        <dl className="relative grid grid-cols-[52px_52px_52px_96px] gap-4 text-right">
+        <div className="relative hidden @3xl:block @4xl:w-44"><Heroes heroes={match.heroes} roles={roles} /></div>
+        <dl className="relative grid grid-cols-[44px_44px_48px_92px] gap-3 @4xl:grid-cols-[52px_52px_52px_96px] @4xl:gap-4 text-right">
           <Fact value={match.kills} name="Elims" />
           <Fact value={match.deaths} name="Deaths" />
           <Fact value={match.assists} name="Assists" />

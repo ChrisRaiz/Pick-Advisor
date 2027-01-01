@@ -1,4 +1,5 @@
 import { loadBaseline, loadHeroes } from '../advice/baseline';
+import type { Baseline } from '../advice/predict';
 import { loadMatches, matchesChange } from '../match-log/match-store';
 import { loadProfile } from '../profile/profile';
 import type { Profile } from '../profile/profile';
@@ -18,7 +19,7 @@ export interface HeroSeason {
 
 export interface HeroLine {
   hero: string;
-  // Who the averages are compared with, such as 'Emerald players'
+  // Who the averages are compared with
   others: string;
   seasons: Record<string, HeroSeason>;
 }
@@ -32,6 +33,8 @@ export interface Stats {
   hasMatches: boolean;
   // Of every hero in the game
   roles: Record<string, string>;
+  // Statistics of other players at the player's rank in each role, and who they are, such as 'Emerald players'
+  typical: Record<string, { baseline: Baseline, others: string }>;
 }
 
 // The recordings are large, and the window loads the stats each time a page opens
@@ -59,19 +62,21 @@ export async function loadStats(): Promise<Stats> {
   const { matches, hasMatches } = await loadPlayed(Object.keys(traits), mapModes);
   const games = (line: HeroLine) => Object.values(line.seasons).reduce((sum, season) => sum + season.games, 0);
 
+  const typical = Object.fromEntries(kRankRoles.map((role, i) =>
+    [role, { baseline: baselines[i], others: ranks[i] ? `${ranks[i]} players` : 'players of all ranks' }]));
+
   return {
-    profile,
+    profile, typical,
     roles: Object.fromEntries(Object.entries(traits).map(([hero, { role }]) => [hero, role])),
     hasMatches, matches,
     heroes: Object.entries(profile?.stats || {}).filter(([hero]) => traits[hero]).map(([hero, seasons]) => {
       const { role } = traits[hero];
-      const at = kRankRoles.indexOf(role);
-      const typical = baselines[at].heroes[hero]?.per10;
+      const { baseline, others } = typical[role];
 
       return {
-        hero, others: ranks[at] ? `${ranks[at]} players` : 'players of all ranks',
+        hero, others,
         seasons: Object.fromEntries(Object.entries(seasons).map(([season, stat]) =>
-          [season, { ...stat, rows: compareHero(stat, typical, role) }]))
+          [season, { ...stat, rows: compareHero(stat, baseline.heroes[hero]?.per10, role) }]))
       };
     }).sort((a, b) => games(b) - games(a))
   };

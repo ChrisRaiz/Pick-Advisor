@@ -21,7 +21,7 @@ export interface MatchStats {
   healing?: number;
   mitigation?: number;
   // From each hero's page in the match report, written like the game does
-  heroStats?: Record<string, Record<string, string>>;
+  heroStats?: Record<string, { minutes: number, stats: Record<string, string> }>;
 }
 
 export interface Group {
@@ -59,7 +59,8 @@ export function matchStats(matches: MatchRecord[], heroes: string[], mapModes: R
 
     const map = mapOf(match);
     const played = minutes.map(([hero]) => hero);
-    const shown = match.entries.filter(({ name, value }) => name.startsWith('roster_') && value?.is_local && value.hero_stats);
+    const shown = match.entries.filter(({ name, value }) => name.startsWith('roster_') && value?.is_local && value.hero_stats)
+      .map(({ value }) => value).filter(({ hero_name: hero }) => played.includes(hero));
 
     return [{
       startedAt: match.startedAt, map, mode: mapModes[map], hero: played[0], heroes: played,
@@ -67,7 +68,8 @@ export function matchStats(matches: MatchRecord[], heroes: string[], mapModes: R
       minutes: roundMinutes(match) || minutes.reduce((sum, [, count]) => sum + count, 0),
       kills: own.kills, deaths: own.deaths, assists: own.assists, damage: own.damage, healing: own.healed,
       mitigation: own.mitigated,
-      ...(shown.length ? { heroStats: Object.fromEntries(shown.map(({ value }) => [value.hero_name, value.hero_stats])) } : {})
+      ...(shown.length ? { heroStats: Object.fromEntries(shown.map(({ hero_name: hero, hero_stats: stats }) =>
+        [hero, { minutes: heroMinutes(match, heroes)[hero], stats }])) } : {})
     }];
   });
 }

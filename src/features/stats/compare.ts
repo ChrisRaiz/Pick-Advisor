@@ -30,7 +30,7 @@ const kMostFindings = 3;
 
 // A hero's averages next to those of the player's rank
 export function compareHero(
-  { averages }: HeroStat, typical: Record<string, number> | undefined, role: string
+  { averages }: Pick<HeroStat, 'averages'>, typical: Record<string, number> | undefined, role: string
 ): Comparison[] {
   return (kCompared[role] || []).filter(name => name in averages && typical?.[name]).map(name => {
     const more = Math.round((averages[name] / typical[name] - 1) * 100);
