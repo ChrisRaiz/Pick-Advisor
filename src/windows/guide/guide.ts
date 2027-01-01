@@ -1,5 +1,6 @@
 import { OWGames } from '@overwolf/overwolf-api-ts';
 import { guideStep, onGuideStep, sendImportCommand } from '../../features/career-import/career-state';
+import { area } from '../../lib/picture';
 import { placeWindow } from './place';
 
 const kHidden = 'guideHidden';
@@ -17,14 +18,14 @@ function show() {
   byId('finish').hidden = !step.canFinish;
   byId('checks').textContent = '';
   // The box is smaller over the Statistics page
-  const checks = step.checks.filter(({ list }) => list === 'Hero pages' || !step.isHeroPage);
+  const checks = step.checks.filter(({ list }) => list === 'Hero pages' || step.page !== 'hero');
 
-  byId('checks').append(...checks.map(({ name, heroes, done, isActive, total }) => {
+  byId('checks').append(...checks.map(({ name, list, heroes, done, isActive, total }) => {
     const item = document.createElement('li');
     const status = document.createElement('span');
 
     item.className = done ? 'done' : isActive ? 'active' : '';
-    status.textContent = total ? `${done ? '✓ ' : ''}${heroes} of ${total}` : done ? `✓ ${heroes} heroes` : isActive ? `Reading: ${heroes}` : heroes ? `${heroes} so far` : '';
+    status.textContent = total ? `${done ? '✓ ' : ''}${heroes} of ${total}` : list === 'Matches' ? `${heroes} read` : done ? `✓ ${heroes} heroes` : isActive ? `Reading: ${heroes}` : heroes ? `${heroes} so far` : '';
     item.append(name, status);
 
     return item;
@@ -32,8 +33,13 @@ function show() {
 }
 
 // On the Overview page the title stays in the empty strip above the Time Played column. Opened, the rest
-// covers that column, which isn't read. On the Statistics page the box covers the player's banner.
-// The choice to hide it is kept for the next import.
+// covers that column, which isn't read. On the Statistics page the box covers the player's banner. Beside
+// the list of matches it's below the buttons, and in a report over the picture of the map.
+const kPlaces = {
+  overview: area(36, 300, 340, 440), hero: area(1390, 84, 470, 254), history: area(50, 560, 360, 400), report: area(1330, 250, 470, 330)
+};
+
+// The choice to hide it is kept for the next import
 async function place() {
   const isHidden = localStorage.getItem(kHidden) === 'true';
 
@@ -44,11 +50,9 @@ async function place() {
 
   const game = await OWGames.getRunningGameInfo();
 
-  if (guideStep().isHeroPage) {
-    placeWindow(1390, 84, 470, isHidden ? 48 : 254, game);
-  } else {
-    placeWindow(36, 300, 340, isHidden ? 48 : 440, game);
-  }
+  const { x, y, width, height } = kPlaces[guideStep().page || 'overview'];
+
+  placeWindow(x, y, width, isHidden ? 48 : height, game);
 }
 
 byId('finish').addEventListener('click', () => sendImportCommand('finish'));
@@ -60,15 +64,15 @@ byId('toggle').addEventListener('click', () => {
 show();
 place();
 
-let wasHeroPage = guideStep().isHeroPage;
+let shownPage = guideStep().page;
 
 onGuideStep(() => {
-  const { isHeroPage } = guideStep();
+  const { page } = guideStep();
 
   show();
 
-  if (isHeroPage !== wasHeroPage) {
-    wasHeroPage = isHeroPage;
+  if (page !== shownPage) {
+    shownPage = page;
     place();
   }
 });

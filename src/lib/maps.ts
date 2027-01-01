@@ -32,6 +32,8 @@ const kMapIds: Record<string, number[]> = {
   'Watchpoint: Gibraltar': [388, 4622]
 };
 
+// Imported matches have the name instead
 export function mapName(id: string | number): string | undefined {
-  return Object.keys(kMapIds).find(name => kMapIds[name].includes(Number(id)));
+  return Object.keys(kMapIds).find(name => kMapIds[name].includes(Number(id))) ||
+    (Number.isNaN(Number(id)) && id ? String(id) : undefined);
 }

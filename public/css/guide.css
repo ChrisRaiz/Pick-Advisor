@@ -185,6 +185,15 @@ body {
   text-align: center;
 }
 
+#marks .match {
+  /* Between the mode and the time of a match, clear of both */
+  left: calc(800px * var(--scale, 1));
+  width: calc(150px * var(--scale, 1));
+  display: block;
+  margin-top: -13px;
+  text-align: center;
+}
+
 #marks .hero {
   overflow: hidden;
   text-overflow: ellipsis;

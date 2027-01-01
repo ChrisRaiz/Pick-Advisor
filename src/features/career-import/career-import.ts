@@ -2,6 +2,7 @@ import { HeroStats, optionIn } from './hero-stats';
 import type { HeroPage, PageToRead, StatMark } from './hero-stats';
 import { sameRanks } from './emblems';
 import type { SeasonEmblems } from './emblems';
+import type { MatchRecord } from '../match-log/match-log';
 import type { Career, SeasonStats } from '../profile/profile';
 import { closestName } from '../../lib/screen-text';
 import type { Area } from '../../lib/picture';
@@ -71,13 +72,17 @@ export interface GuideStep {
     // How many there are, when that's known
     total?: number
   }[];
-  // Whether the Statistics tab is open, and the rows of its table
-  isHeroPage: boolean;
+  // Which page is open, or nothing for the Overview page and all others: a hero's Statistics page, the list
+  // of matches, or the report of one
+  page?: 'hero' | 'history' | 'report';
+  // The rows of the table or list on it
   statRows: StatMark[];
   // What the app sees, or nothing while it's another page
   screen: string;
-  // At least one hero has both numbers
+  // There is something to save
   canFinish: boolean;
+  // Those that were read from the match history
+  matches?: MatchRecord[];
 }
 
 export interface ImportResult {
@@ -346,7 +351,7 @@ export class CareerImport {
         ...this.pageCheck()
       ],
       screen: this.screen(),
-      isHeroPage: !!this._heroPage,
+      page: this._heroPage ? 'hero' : undefined,
       statRows: this._heroPage ? this._stats.state().rows : []
     });
 

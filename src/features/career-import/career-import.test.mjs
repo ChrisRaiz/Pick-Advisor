@@ -489,7 +489,7 @@ test('asks for each hero page, starting with the most wins', () => {
   const career = withLists();
   career.readHero(heroPage(undefined));
   assert.equal(career.step().title, 'Choose Vendetta');
-  assert.equal(career.step().isHeroPage, true);
+  assert.equal(career.step().page, 'hero');
   career.readHero({ isCompetitive: false, isPicking: true, rows: [] });
   assert.equal(career.step().title, 'Choose Vendetta', 'the picker hides the season');
   assert.ok(career.step().target.y > 800, 'points at the hero in the picker');

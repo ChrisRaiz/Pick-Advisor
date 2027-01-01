@@ -9,6 +9,8 @@ export interface MatchRecord {
   startedAt: number;
   // null when the game or app closed before the match ended
   endedAt: number | null;
+  // Read from the match history in the game, so nothing is known about the other players
+  isImported?: boolean;
   entries: LogEntry[];
 }
 

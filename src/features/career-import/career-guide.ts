@@ -1,20 +1,28 @@
 import { OWWindow } from '@overwolf/overwolf-api-ts';
+import type { Worker } from 'tesseract.js';
 import { loadBaseline } from '../advice/baseline';
 import { CareerImport } from './career-import';
 import type { GuideStep } from './career-import';
 import {
-  clearImport, onImportCommand, setGuideStep, setImportResult, setImportStatus
+  clearImport, onImportCommand, setGuideStep, setImportMatches, setImportResult, setImportStatus
 } from './career-state';
 import { kWindowNames } from '../../lib/consts';
+import type { ImportCommand } from './career-state';
+import type { TakePicture } from '../../lib/picture';
 import type { ScreenReader } from '../match-screens/screen-reader';
 import { readCareerPage, readHeroPage } from './career-pages';
+import { readHistoryPage } from './history-pages';
+import { HistoryImport } from './match-history';
+import { loadMatches } from '../match-log/match-store';
 
-// Runs the career import: starts only when the player asks, and shows only in menus
+// Runs the career and match history imports: each starts only when the player asks,
+// and shows only in menus
 export class CareerGuide {
   private _reader: ScreenReader;
   private _onFinished: () => void;
-  private _import: CareerImport | null = null;
+  private _import: CareerImport | HistoryImport | null = null;
   private _heroes: string[] = [];
+  private _maps: string[] = [];
   private _hasGame = false;
   private _isShown = false;
   private _lastLog = '';
@@ -28,12 +36,17 @@ export class CareerGuide {
     setImportStatus('off');
 
     onImportCommand(async command => {
-      if (command === 'start' || command === 'startWithRanks') {
-        await this.start(command === 'startWithRanks');
+      if (command.startsWith('start')) {
+        await this.start(command);
         return;
       }
       if (command === 'finish' && this._import) {
-        setImportResult(this._import.result());
+        if (this._import instanceof HistoryImport) {
+          setImportMatches(this._import.result());
+        } else {
+          setImportResult(this._import.result());
+        }
+
         this._onFinished();
       }
 
@@ -62,31 +75,47 @@ export class CareerGuide {
     if (show) {
       setGuideStep(this._import.step());
       this._reader.setImport(async (worker, take) => {
-        // The Statistics page first, since its menus look like those of the Overview page
-        const heroPage = await readHeroPage(worker, take, this._heroes);
-        const page = heroPage ? null : await readCareerPage(worker, take);
+        const current = this._import;
+        const isFound = current instanceof HistoryImport
+          ? await this.readHistory(current, worker, take) : await this.readCareer(current, worker, take);
 
         // The player may have stopped while the picture was being read
-        if (this._isShown && this._import) {
-          if (heroPage) {
-            this._import.readHero(heroPage);
-          } else {
-            this._import.read(page);
-          }
-
-          const step = this._import.step();
+        if (this._isShown && this._import === current) {
+          const step = current.step();
 
           setGuideStep(step);
           this.log(step);
         }
 
-        return !!heroPage || !!page;
+        return isFound;
       });
       this._windows.forEach(guide => guide.restore());
     } else {
       this._reader.setImport(null);
       this._windows.forEach(guide => guide.close());
     }
+  }
+
+  private async readCareer(career: CareerImport, worker: Worker, take: TakePicture): Promise<boolean> {
+    // The Statistics page first, since its menus look like those of the Overview page
+    const heroPage = await readHeroPage(worker, take, this._heroes);
+    const page = heroPage ? null : await readCareerPage(worker, take);
+
+    if (heroPage) {
+      career.readHero(heroPage);
+    } else {
+      career.read(page);
+    }
+
+    return !!heroPage || !!page;
+  }
+
+  private async readHistory(history: HistoryImport, worker: Worker, take: TakePicture): Promise<boolean> {
+    const page = await readHistoryPage(worker, take, this._maps, this._heroes);
+
+    history.read(page, Date.now());
+
+    return !!page;
   }
 
   // Shows afterwards where an import got stuck
@@ -100,18 +129,20 @@ export class CareerGuide {
     }
   }
 
-  private async start(wantsRanks: boolean) {
+  private async start(command: ImportCommand) {
     try {
       // Every format and rank lists the same heroes
-      const { traits } = await loadBaseline('5v5', '');
+      const { traits, mapModes } = await loadBaseline('5v5', '');
 
       clearImport();
       this._heroes = Object.keys(traits);
+      this._maps = Object.keys(mapModes);
 
       const roles: Record<string, string> = {};
 
       this._heroes.forEach(hero => { roles[hero] = traits[hero].role; });
-      this._import = new CareerImport(this._heroes, roles, wantsRanks);
+      this._import = command === 'startHistory' ? new HistoryImport(this._heroes, await loadMatches())
+        : new CareerImport(this._heroes, roles, command === 'startWithRanks');
       this.update();
     } catch (e) {
       console.error('Could not start the import:', e?.message || e);

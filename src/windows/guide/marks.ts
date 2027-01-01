@@ -2,6 +2,7 @@ import { OWGames } from '@overwolf/overwolf-api-ts';
 import { numberText } from '../../features/career-import/career-import';
 import { guideStep, onGuideStep } from '../../features/career-import/career-state';
 import { kCareerList, kStatTable } from '../../features/career-import/career-pages';
+import { kReportList } from '../../features/career-import/match-history';
 import { placeWindow } from './place';
 
 // Exactly over the game's list, with room below it for the banner
@@ -12,7 +13,8 @@ const kBannerHeight = 45;
 const banner = document.getElementById('banner');
 const marks = document.getElementById('marks');
 let scale = 1;
-let wasHeroPage: boolean;
+// Nothing yet, and then a page or 'overview'
+let shownPage: string;
 
 function part(className: string, text: string) {
   const element = document.createElement('span');
@@ -25,25 +27,26 @@ function part(className: string, text: string) {
 
 // Marks each hero in the game's list, and says when to scroll
 function show() {
-  const { title, rows, isReading, checks, isHeroPage, statRows } = guideStep();
+  const { title, rows, isReading, checks, page, statRows } = guideStep();
   const active = checks.find(({ isActive }) => isActive);
   const isBusy = title === 'Hold still';
 
-  banner.hidden = !active;
+  // The list of matches has a button there
+  banner.hidden = !active || !!page && page !== 'hero';
   const isWrongSeason = title === 'Choose the lower current season' || title === 'Choose this season again';
   const isDone = !isReading && !isWrongSeason;
 
-  banner.textContent = isDone ? (isHeroPage ? `✓ Page finished. ${title}` : '✓ List finished, no need to scroll')
+  banner.textContent = isDone ? (page ? `✓ Page finished. ${title}` : '✓ List finished, no need to scroll')
     : isWrongSeason ? title
       : isBusy ? 'Hold still, reading…' : `${title.startsWith('Scroll down') ? '↓' : '↑'} ${title}`;
   banner.className = isDone ? 'done' : isBusy ? 'busy' : 'go';
   marks.textContent = '';
 
-  if (isHeroPage) {
+  if (page) {
     marks.append(...statRows.filter(({ text }) => text).map(({ text, middle, isRead }) => {
       const mark = document.createElement('div');
 
-      mark.className = isRead ? 'stat done' : 'stat';
+      mark.className = `${page === 'hero' ? 'stat' : 'match'} ${isRead ? 'done' : ''}`;
       mark.style.top = `${middle * scale}px`;
       // With commas, like the game
       mark.textContent = (isRead ? '✓ ' : '') + text.replace(/\B(?=(\d{3})+$)/g, ',');
@@ -69,15 +72,15 @@ function show() {
 }
 
 async function update() {
-  const { isHeroPage } = guideStep();
+  const { page = 'overview' } = guideStep();
 
-  if (isHeroPage !== wasHeroPage) {
-    wasHeroPage = isHeroPage;
+  if (page !== shownPage) {
+    shownPage = page;
 
     const game = await OWGames.getRunningGameInfo();
-    const { x, y, width, height } = kStatTable;
+    const { x, y, width, height } = page === 'hero' ? kStatTable : kReportList;
 
-    scale = isHeroPage ? placeWindow(x, y, width, height + kBannerHeight, game)
+    scale = page !== 'overview' ? placeWindow(x, y, width, height + kBannerHeight, game)
       : placeWindow(kLeft, kCareerList.y, kWidth, kCareerList.height + kBannerHeight, game);
     document.body.style.setProperty('--scale', String(scale));
   }

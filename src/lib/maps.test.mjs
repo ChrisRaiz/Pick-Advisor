@@ -14,6 +14,11 @@ test('stages and seasonal versions count as the same map', () => {
 
 test('an unlisted or missing ID has no name', () => {
   assert.equal(mapName('999999'), undefined);
+  assert.equal(mapName(null), undefined);
   assert.equal(mapName(undefined), undefined);
   assert.equal(mapName(''), undefined);
+});
+
+test('an imported match already has the name of its map', () => {
+  assert.equal(mapName('Neon Junction'), 'Neon Junction');
 });

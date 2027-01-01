@@ -33,7 +33,7 @@ export interface PageToRead {
 
 const kTotals = ['Time Played', 'Games Played', 'Games Won', 'Games Lost'];
 const kAccuracies = ['Weapon Accuracy', 'Critical Hit Accuracy'];
-// Damage Mitigated is a guess at its name, since no tank page has been seen yet
+// Damage Mitigated has this name in match reports. No tank page has been seen yet.
 const kAveraged = [
   'Eliminations', 'Assists', 'Deaths', 'Final Blows', 'Solo Kills', 'Hero Damage Done', 'Healing Done',
   'Damage Mitigated', 'Objective Contest Time', 'Objective Time', 'Objective Kills'
