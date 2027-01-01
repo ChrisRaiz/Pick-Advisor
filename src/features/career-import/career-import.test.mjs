@@ -485,19 +485,19 @@ function withLists() {
     page(kWon, 'current', 'VENDETTA 30', 'REAPER 8', 'ANA 0'), page(kRate, 'current', 'VENDETTA 61%', 'REAPER 50%', 'ANA 0%'));
 }
 
-test('asks for each hero page, starting with the most wins', () => {
+test('asks for each hero page, in the order of the picker', () => {
   const career = withLists();
   career.readHero(heroPage(undefined));
-  assert.equal(career.step().title, 'Choose Vendetta');
+  assert.equal(career.step().title, 'Choose Reaper');
   assert.equal(career.step().page, 'hero');
   career.readHero({ isCompetitive: false, isPicking: true, rows: [] });
-  assert.equal(career.step().title, 'Choose Vendetta', 'the picker hides the season');
+  assert.equal(career.step().title, 'Choose Reaper', 'the picker hides the season');
   assert.ok(career.step().target.y > 800, 'points at the hero in the picker');
-  twice(career, heroPage('Vendetta', 30));
-  assert.equal(career.step().title, 'Choose Reaper');
+  twice(career, heroPage('Reaper', 8));
+  assert.equal(career.step().title, 'Choose Vendetta');
   const [check] = career.step().checks.filter(({ total }) => total);
   assert.deepEqual([check.heroes, check.total, check.done], [1, 2, false]);
-  twice(career, heroPage('Reaper', 8));
+  twice(career, heroPage('Vendetta', 30));
   assert.equal(career.step().title, 'Open Overview', 'last season is still missing');
 });
 
@@ -529,7 +529,21 @@ test('hero pages need the lists, the right mode and the right season', () => {
   assert.equal(career.step().target.y, 436);
 });
 
-test('hero pages include heroes with a win rate but no win yet, last', () => {
+test('asks for every tank first, then damage, then support', () => {
+  const roles = { Ana: 'Support', Ashe: 'Damage', Zarya: 'Tank', 'D.Va': 'Tank' };
+  const career = new CareerImport(Object.keys(roles), roles);
+  show(career,
+    page(kWon, 'current', 'ANA 30', 'ASHE 20', 'ZARYA 9', 'D.VA 4'), page(kRate, 'current', 'ANA 50%', 'ASHE 50%', 'ZARYA 50%', 'D.VA 50%'));
+  career.readHero(heroPage(undefined));
+  const asked = [['D.Va', 4], ['Zarya', 9], ['Ashe', 20], ['Ana', 30]].map(([hero, wins]) => {
+    const { title } = career.step();
+    twice(career, heroPage(hero, wins));
+    return title;
+  });
+  assert.deepEqual(asked, ['Choose D.Va', 'Choose Zarya', 'Choose Ashe', 'Choose Ana']);
+});
+
+test('hero pages include heroes with a win rate but no win yet', () => {
   const career = new CareerImport(Object.keys(kRoles), kRoles);
   show(career, page(kWon, 'current', 'VENDETTA 30', 'ANA 0'), page(kRate, 'current', 'ASHE 70%', 'VENDETTA 61%', 'ANA 0%'));
   twice(career, heroPage('Vendetta', 30));

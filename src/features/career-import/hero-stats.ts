@@ -73,12 +73,18 @@ export function statName(text: string): string {
   return name && Math.abs(letters(text) - letters(name)) <= 3 ? name : '';
 }
 
+// The heroes of each role, as the picker lists them
+const pickerRoles = (roles: Record<string, string>) => ['Tank', 'Damage', 'Support'].map(role =>
+  Object.keys(roles).filter(name => roles[name] === role).sort((a, b) => a.localeCompare(b, 'en')));
+
+// From the top left of the first role to the bottom right of the last one
+export const pickerOrder = (roles: Record<string, string>): string[] => ([] as string[]).concat(...pickerRoles(roles));
+
 // The picker lists each role alphabetically in two rows, with the roles side by side in the middle.
 // shortcut: seen with 15, 24 and 16 heroes only, check it when a hero is added.
 export function heroTile(hero: string, roles: Record<string, string>): Area {
   const [pitch, gap, size] = [60.3, 26, 58];
-  const groups = ['Tank', 'Damage', 'Support'].map(role =>
-    Object.keys(roles).filter(name => roles[name] === role).sort((a, b) => a.localeCompare(b, 'en')));
+  const groups = pickerRoles(roles);
   const columns = groups.map(({ length }) => Math.ceil(length / 2));
   let x = 960 - (columns.reduce((sum, count) => sum + count, 0) * pitch + 2 * gap) / 2;
 

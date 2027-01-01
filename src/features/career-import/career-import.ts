@@ -1,4 +1,4 @@
-import { HeroStats, optionIn } from './hero-stats';
+import { HeroStats, optionIn, pickerOrder } from './hero-stats';
 import type { HeroPage, PageToRead, StatMark } from './hero-stats';
 import { sameRanks } from './emblems';
 import type { SeasonEmblems } from './emblems';
@@ -597,17 +597,18 @@ export class CareerImport {
     }] : [];
   }
 
-  // Every hero known to be played, most wins first, as far as the lists are read. Heroes without a win can
+  // Every hero known to be played, in the order of the picker, as far as the lists are read. Heroes without a win can
   // still have a win rate, while ones that only lost can't be told apart from ones never played.
   private heroPages(): PageToRead[] {
     const seasons = ['current', this._lastSeason].filter(season => season && this.isListDone(season, 'Games Won'));
+    const order = pickerOrder(this._roles);
 
     return ([] as PageToRead[]).concat(...seasons.map(season => {
       const wins = this.list(season, 'Games Won').values;
       const heroes = [...this.played(season, 'Games Won'), ...this.played(season, 'Win Percentage')].map(([hero]) => hero);
 
       return Array.from(new Set(heroes)).map(hero => ({ season, hero, wins: wins.get(hero) || 0 }))
-        .sort((a, b) => b.wins - a.wins);
+        .sort((a, b) => order.indexOf(a.hero) - order.indexOf(b.hero));
     }));
   }
 
