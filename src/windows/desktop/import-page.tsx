@@ -51,9 +51,9 @@ const kSteps: ImportStep[] = [
 
 const kMatchSteps: ImportStep[] = [
   { title: 'Open your match history', text: 'In your Career Profile, choose History, then Game Reports.', boxes: kReports.slice(0, 6), click: [6, 54, 40, 6] },
-  { title: 'Open a ranked match', text: 'Click it, then View Game Reports. The app marks the ones it already has.', boxes: kReports, click: [54, 56, 175, 8] },
+  { title: 'Open a ranked match', text: 'Click it so that its border glows, then click View Game Reports. You can skip any match.', boxes: kReports, click: [54, 56, 175, 8] },
   {
-    title: 'Add your damage', text: 'Optional: choose Personal, then All Heroes. It takes two more clicks per match.',
+    title: 'Add your own stats', text: 'Optional: choose Personal, then each hero you played and All Heroes.',
     boxes: [[14, 3, 22, 5], [41, 3, 22, 5], ...[26, 56, 86].flatMap((y): Box[] => [[49, y, 60, 28], [111, y, 60, 28]])], click: [6, 36, 40, 6]
   },
   kSteps[3]

@@ -39,6 +39,17 @@ export function MatchTable({ matches, heroes, chosen, onChoose }: {
   );
 }
 
+// What each hero's page in the match reports showed
+function HeroStatsTable({ matches, heroes }: { matches: MatchRecord[], heroes: string[] }) {
+  return (
+    <DataTable
+      textColumns={3} head={['Map', 'Hero', 'Stats']}
+      rows={matchStats(matches, heroes, {}).flatMap(({ map, heroStats }) => Object.entries(heroStats || {}).map(([hero, stats]) =>
+        [map, hero, Object.entries(stats).map(([name, value]) => `${name} ${value}`).join(', ')]))}
+    />
+  );
+}
+
 // Nothing is kept until the player saves
 export function MatchCheck({ matches, heroes, onClosed }: { matches: MatchRecord[], heroes: string[], onClosed: () => void }) {
   const [chosen, setChosen] = useState(() => new Set(matches.map(({ startedAt }) => startedAt)));
@@ -64,7 +75,7 @@ export function MatchCheck({ matches, heroes, onClosed }: { matches: MatchRecord
   return (
     <div className="flex flex-col gap-6">
       <PageTitle note="Compare them with the game, and untick any match that looks wrong. Nothing is used until you save.">Check your matches</PageTitle>
-      <Card title={`${matches.length} ranked ${matches.length === 1 ? 'match' : 'matches'}`} note="A dash means you skipped that match's Personal page.">
+      <Card title={`${matches.length} ranked ${matches.length === 1 ? 'match' : 'matches'}`} note="A dash means it couldn't be read, or you skipped it.">
         <MatchTable matches={matches} heroes={heroes} chosen={chosen} onChoose={choose} />
         <div className="flex items-center gap-3">
           <Button disabled={!chosen.size} onClick={save}>{`Save ${chosen.size} ${chosen.size === 1 ? 'match' : 'matches'}`}</Button>
@@ -72,6 +83,11 @@ export function MatchCheck({ matches, heroes, onClosed }: { matches: MatchRecord
           <p role="alert" className="text-[15px] font-semibold text-bad">{error}</p>
         </div>
       </Card>
+      {matches.some(({ entries }) => entries.some(({ value }) => value?.hero_stats)) && (
+        <Card title="Your stats on each hero" note="From each hero's page in Personal. These are shown on your Heroes page, and don't change the advice.">
+          <HeroStatsTable matches={matches} heroes={heroes} />
+        </Card>
+      )}
     </div>
   );
 }

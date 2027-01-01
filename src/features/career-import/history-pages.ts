@@ -1,12 +1,13 @@
 import type { Worker } from 'tesseract.js';
 import { readStat } from '../../lib/digits';
 import {
-  area, brightness, cut, drawInk, kDark, kLight, kLine, kNamesEnlarged, readLines, readText, redness, whiteness
+  area, brightness, cut, drawInk, kDark, kLight, kLine, kNamesEnlarged, greenness, readLines, readText, redness, whiteness
 } from '../../lib/picture';
 import type { Area, Picture, TakePicture } from '../../lib/picture';
 import { alignRows, closestName } from '../../lib/screen-text';
 import { kReportList, readLength, readAgo, readOutcome } from './match-history';
-import type { HistoryPage, HistoryRow, ReportList, ReportSummary, ReportTotals } from './match-history';
+import { heroStatName } from './hero-stats';
+import type { HistoryPage, HistoryRow, ReportHero, ReportList, ReportSummary, ReportTotals } from './match-history';
 
 // The tabs at the top tell which page is open, so the Teams page, with other players' names, never
 // has to be captured
@@ -30,6 +31,10 @@ const kResult = { x: 1668, width: 150 };
 const kHalfLine = 14;
 // The mode and the queue are this far above and below the middle of a row
 const kLineOffset = 11;
+// The gaps above and below the selected row glow in light blue: 62 or more greener than red, and the others up to 16.
+// shortcut: measured in one picture, check how far it drops when the glow fades out.
+const kGlowGaps = [[-39, -38, -37, -36, -35], [33, 34, 35, 36, 37]];
+const kGlow = 26;
 // The scroll bar reaches the end only when the list is at its bottom, and is missing when everything fits
 const kListEnd = [892, 912].map(y => [area(1855, y, 6, 6), area(1846, y, 4, 6)]);
 const kScrollBarContrast = 12;
@@ -43,7 +48,16 @@ const kAbovePlayTime = { time: 27, share: 94, name: 134 };
 const kFacts = area(1330, 660, 420, 130);
 const kSummaryCounts = { eliminations: 334, assists: 575, deaths: 816 };
 
-const kPersonal = area(395, 205, 970, 715);
+// Its buttons and tiles
+const kPersonal = area(50, 205, 1800, 715);
+const kButtons = area(62, 205, 290, 715);
+// Inside a button, right of most names. The chosen one is blue.
+const kButtonEnd = { x: 335, width: 25 };
+// On a hero's own page, the first of nine tiles is the hero and the others are stats
+const kHeroTime = area(565, 347, 250, 34);
+const kHeroTiles = [[1066, 296], [1552, 296], [580, 536], [1066, 536], [1552, 536], [580, 776], [1066, 776], [1552, 776]];
+// From the middle of a number to the middle of its name
+const kToName = 38;
 // All Heroes has the same six tiles for everyone
 const kTiles = {
   eliminations: [580, 296], damage: [1066, 296], assists: [580, 536], healing: [1066, 536], deaths: [580, 776], mitigation: [1066, 776]
@@ -71,7 +85,7 @@ export async function readHistoryPage(
   }
   if (isReport) {
     return isBlue(tabs, kOpenTabs.summary) ? readSummary(worker, await capture(take, kSummary), maps, heroes)
-      : isBlue(tabs, kOpenTabs.personal) ? readTotals(worker, await capture(take, kPersonal)) : { kind: 'teams' };
+      : isBlue(tabs, kOpenTabs.personal) ? readPersonal(worker, await capture(take, kPersonal), heroes) : { kind: 'teams' };
   }
 
   return isBlue(tabs, kOpenTabs.history) ? readReportList(worker, await capture(take, kHistory), maps) : { kind: 'profile' };
@@ -124,7 +138,10 @@ async function readRow(
     return undefined;
   }
 
-  return { map, queue: isRanked ? queue.toUpperCase().replace(' ', '_') : undefined, ago: readAgo(when), seconds, ...outcome, middle };
+  const isSelected = kGlowGaps.every(gap =>
+    gap.some(y => greenness(picture, area(1100, kReportList.y + middle + y, 300, 1)) > kGlow));
+
+  return { map, isSelected, queue: isRanked ? queue.toUpperCase().replace(' ', '_') : undefined, ago: readAgo(when), seconds, ...outcome, middle };
 }
 
 async function readSummary(worker: Worker, picture: Picture, maps: string[], heroes: string[]): Promise<ReportSummary> {
@@ -155,15 +172,32 @@ async function readSummary(worker: Worker, picture: Picture, maps: string[], her
   return page;
 }
 
-async function readTotals(worker: Worker, picture: Picture): Promise<HistoryPage> {
-  // Each hero has a page of its own here, without these numbers
-  if (!closestName(await readText(worker, picture, kDamageName, kLine), ['Hero Damage Done'])) {
-    return { kind: 'personal' };
+async function readPersonal(worker: Worker, picture: Picture, heroes: string[]): Promise<HistoryPage> {
+  const buttons = (await readLines(worker, drawInk(whiteness(picture, kButtons), kNamesEnlarged)))
+    .map(({ text, middle }) => ({ name: closestName(text, ['All Heroes', ...heroes]), middle: kButtons.y + middle }))
+    .filter(({ name }) => name);
+  const chosen = buttons.find(({ middle }) => isBlue(picture, area(kButtonEnd.x, Math.round(middle) - kHalfLine, kButtonEnd.width, 2 * kHalfLine)));
+
+  if (chosen?.name === 'All Heroes') {
+    const page: ReportTotals = { kind: 'totals', buttons };
+
+    // The tiles of the page before can still be there
+    if (closestName(await readText(worker, picture, kDamageName, kLine), ['Hero Damage Done'])) {
+      Object.entries(kTiles).forEach(([name, [x, y]]) => { page[name as keyof typeof kTiles] = numberAt(picture, x, y); });
+    }
+
+    return page;
   }
 
-  const page: ReportTotals = { kind: 'totals' };
+  const page: ReportHero = { kind: 'personal', buttons, hero: chosen?.name, seconds: readLength(readStat(whiteness(picture, kHeroTime))), stats: {} };
 
-  Object.entries(kTiles).forEach(([name, [x, y]]) => { page[name as keyof typeof kTiles] = numberAt(picture, x, y); });
+  for (const [x, y] of chosen ? kHeroTiles : []) {
+    const name = heroStatName(await readText(worker, picture, area(x, y + kToName - kHalfLine, 290, 2 * kHalfLine), kLine));
+
+    if (name) {
+      page.stats[name] = readStat(whiteness(picture, area(x, y - 17, 230, 34)));
+    }
+  }
 
   return page;
 }

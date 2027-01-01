@@ -208,11 +208,16 @@ export function emblemColour(picture: Picture, part: Area): Colour | undefined {
   return count ? sum.map(value => Math.round(value / count)) as Colour : undefined;
 }
 
-// How much more red than blue. The page behind is blue, and the button is orange.
-export function redness(picture: Picture, part: Area): number {
+// How much more of one colour than of another
+function excess(picture: Picture, part: Area, more: number, less: number): number {
   const { data } = cut(picture, part, kUnchanged, false).getContext('2d')
     .getImageData(0, 0, part.width, part.height);
 
-  return data.reduce((sum, value, i) => sum + (i % 4 === 0 ? value : i % 4 === 2 ? -value : 0), 0) /
+  return data.reduce((sum, value, i) => sum + (i % 4 === more ? value : i % 4 === less ? -value : 0), 0) /
     (part.width * part.height);
 }
+
+// Over blue. The page behind is blue, and the button is orange.
+export const redness = (picture: Picture, part: Area) => excess(picture, part, 0, 2);
+// Over red
+export const greenness = (picture: Picture, part: Area) => excess(picture, part, 1, 0);

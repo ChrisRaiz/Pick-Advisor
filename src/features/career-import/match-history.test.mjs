@@ -16,8 +16,12 @@ const summary = (part = {}) => ({
   kind: 'summary', map: 'Oasis', score: [1, 2], date: '12/27/26 - 17:37', seconds: 901,
   heroes: [{ hero: 'Vendetta', seconds: 818, share: 100 }], eliminations: 27, assists: 2, deaths: 12, ...part
 });
+const buttons = [{ name: 'Vendetta', middle: 240 }, { name: 'All Heroes', middle: 315 }];
+const personal = (part = {}) => ({
+  kind: 'personal', buttons, hero: 'Vendetta', seconds: 818, stats: { 'Final Blows': '19', 'Projected Edge Accuracy': '44%' }, ...part
+});
 const totals = (part = {}) => ({
-  kind: 'totals', eliminations: 27, assists: 2, deaths: 12, damage: 11360, healing: 562, mitigation: 606, ...part
+  kind: 'totals', buttons, eliminations: 27, assists: 2, deaths: 12, damage: 11360, healing: 562, mitigation: 606, ...part
 });
 
 // Every page has to read the same twice
@@ -63,7 +67,7 @@ test('guides from the menu to the first ranked match', () => {
   assert.equal(title([null]), 'Open your match history');
   assert.equal(title([{ kind: 'profile' }]), 'Open History');
   assert.equal(title([list([], { isReports: false })]), 'Choose Game Reports');
-  assert.equal(title([list([row({ map: 'Ilios', queue: undefined, seconds: 400 }), row({ middle: 107 })])]), 'Open Oasis');
+  assert.equal(title([list([row({ map: 'Ilios', queue: undefined, seconds: 400 }), row({ middle: 107 })])]), 'Click Oasis');
 });
 
 test('a match is read from its report, with damage once All Heroes is opened', () => {
@@ -81,13 +85,17 @@ test('a match is read from its report, with damage once All Heroes is opened', (
 
   history.read(totals(), now);
   history.read(totals(), now);
+  assert.equal(history.step().title, 'Choose Vendetta');
+  history.read(personal(), now);
+  history.read(personal(), now);
   assert.equal(history.step().title, 'Go back to the list');
 
   const [stats] = matchStats(history.result(), heroes, { Oasis: 'Control' });
 
   assert.deepEqual({ ...stats, minutes: Math.round(stats.minutes * 60) }, {
     startedAt: end - 901000, map: 'Oasis', mode: 'Control', result: 'defeat', hero: 'Vendetta', heroes: ['Vendetta'],
-    minutes: 818, kills: 27, deaths: 12, assists: 2, damage: 11360, healing: 562, mitigation: 606
+    minutes: 818, kills: 27, deaths: 12, assists: 2, damage: 11360, healing: 562, mitigation: 606,
+    heroStats: { Vendetta: { 'Final Blows': '19', 'Projected Edge Accuracy': '44%' } }
   });
 });
 
@@ -166,4 +174,105 @@ test('scrolls on once every match on screen is read, and ends at the bottom', ()
 
 test('the Teams page is never read', () => {
   assert.equal(play([list([row()]), { kind: 'teams' }]).step().title, 'Open Summary');
+});
+
+test('a selected match needs its button, until another one is selected', () => {
+  const two = (first, second) => [row({ isSelected: first }), row({ map: 'Ilios', seconds: 700, middle: 107, isSelected: second })];
+  const title = (...pages) => play(pages).step().title;
+
+  assert.equal(title(list(two(false, true))), 'Click View Game Reports');
+  // The border fades in and out
+  assert.equal(title(list(two(false, true)), list(two(false, false))), 'Click View Game Reports');
+  assert.equal(title(list(two(true, false)), summary(), list(two(true, false))), 'Click Ilios', 'the selected one is read');
+});
+
+test('a part that reads differently each time does not hold up the others', () => {
+  const history = play([list([row()])]);
+
+  for (let i = 0; i < 3; i++) {
+    history.read(summary({ assists: i + 30 }), now);
+  }
+
+  assert.equal(history.step().title, 'Hold still');
+  assert.match(history.step().text, /assists/);
+
+  for (let i = 0; i < 3; i++) {
+    history.read(summary({ assists: undefined }), now);
+  }
+
+  assert.equal(history.step().title, 'Open Personal');
+  assert.equal(matchStats(history.result(), heroes, {})[0].assists, undefined);
+  assert.equal(matchStats(history.result(), heroes, {})[0].kills, 27);
+});
+
+test('the list gives a score and length that the report does not', () => {
+  const history = play([list([row()])]);
+
+  for (let i = 0; i < 6; i++) {
+    history.read(summary({ score: undefined, seconds: undefined }), now);
+  }
+
+  assert.equal(history.result().length, 1);
+});
+
+test('without a date or a hero, a report stays unread and says what is missing', () => {
+  const history = play([list([row()])]);
+
+  for (let i = 0; i < 9; i++) {
+    history.read(summary({ date: undefined, heroes: [] }), now);
+  }
+
+  assert.equal(history.step().title, 'Hold still');
+  assert.match(history.step().text, /date and your heroes/);
+  assert.equal(history.result().length, 0);
+});
+
+test('a match can be skipped from its report or from the list', () => {
+  const rows = [row(), row({ map: 'Ilios', seconds: 700, middle: 107 })];
+  const stuck = play([list(rows), summary({ date: undefined })]);
+
+  assert.equal(stuck.step().skip, 'this match');
+  stuck.skip();
+  assert.equal(stuck.step().title, 'Go back to the list');
+  stuck.read(list(rows), now);
+  stuck.read(list(rows), now);
+  assert.equal(stuck.step().title, 'Click Ilios');
+  assert.equal(stuck.step().statRows[0].text, 'Skipped');
+  assert.equal(stuck.step().skip, 'Ilios');
+  stuck.skip();
+  assert.equal(stuck.step().title, 'All done');
+  assert.equal(stuck.result().length, 0);
+});
+
+test('skipping the rest of a report keeps its summary', () => {
+  const history = play([list([row()]), summary()]);
+
+  assert.equal(history.step().skip, 'the rest');
+  history.skip();
+  assert.equal(history.step().title, 'Go back to the list');
+  assert.equal(history.result().length, 1);
+});
+
+test('each hero of a match has a page, found by its button', () => {
+  const both = summary({ heroes: [{ hero: 'Ana', seconds: 200, share: 24 }, { hero: 'Reaper', seconds: 618, share: 76 }] });
+  const three = ['Reaper', 'Ana', 'All Heroes'].map((name, i) => ({ name, middle: 240 + 75 * i }));
+  const shown = (hero, seconds) => personal({ buttons: three, hero, seconds });
+  const history = play([list([row()]), both, shown('Reaper', 618)]);
+
+  assert.equal(history.step().title, 'Choose Ana');
+  assert.equal(history.step().target.y, 315 - 25);
+  // Still the numbers of another match
+  history.read(shown('Ana', 555), now);
+  history.read(shown('Ana', 555), now);
+  assert.equal(history.step().title, 'Open Summary');
+  history.read(shown('Ana', 200), now);
+  history.read(shown('Ana', 200), now);
+  assert.equal(history.step().title, 'Choose All Heroes');
+  assert.deepEqual(Object.keys(matchStats(history.result(), heroes, {})[0].heroStats), ['Reaper', 'Ana']);
+});
+
+test('a report opened after another one starts anew', () => {
+  const history = play([list([row()]), summary(), list([row()]), personal()]);
+
+  assert.equal(history.step().title, 'Open Summary');
 });

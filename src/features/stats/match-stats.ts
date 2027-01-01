@@ -20,6 +20,8 @@ export interface MatchStats {
   damage?: number;
   healing?: number;
   mitigation?: number;
+  // From each hero's page in the match report, written like the game does
+  heroStats?: Record<string, Record<string, string>>;
 }
 
 export interface Group {
@@ -57,13 +59,15 @@ export function matchStats(matches: MatchRecord[], heroes: string[], mapModes: R
 
     const map = mapOf(match);
     const played = minutes.map(([hero]) => hero);
+    const shown = match.entries.filter(({ name, value }) => name.startsWith('roster_') && value?.is_local && value.hero_stats);
 
     return [{
       startedAt: match.startedAt, map, mode: mapModes[map], hero: played[0], heroes: played,
       result: last(({ name }) => name === 'match_outcome'),
       minutes: roundMinutes(match) || minutes.reduce((sum, [, count]) => sum + count, 0),
       kills: own.kills, deaths: own.deaths, assists: own.assists, damage: own.damage, healing: own.healed,
-      mitigation: own.mitigated
+      mitigation: own.mitigated,
+      ...(shown.length ? { heroStats: Object.fromEntries(shown.map(({ value }) => [value.hero_name, value.hero_stats])) } : {})
     }];
   });
 }
