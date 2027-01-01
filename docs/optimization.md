@@ -66,6 +66,7 @@ Overwolf yet.
 | --- | --- |
 | Remove the dictionaries from the English data, 1.6 MB | Reading 79 pictures again, it missed "New Queen Street" in a match list and lost the space in a date |
 | Blend four pixels of the turning hero in one step | 7% faster, which isn't worth the longer code |
+| Replace the libraries of the desktop window | React is 210 KB of its 490 KB, and the interface parts, animations and style helper 150 KB. All are in use, and the whole code is only 0.2 MB of the package |
 | Look up the depth of the turning hero once per pixel | About 20% faster, but up to 2% of the hero's pixels are visibly off |
 
 ## Rules for new work
@@ -94,3 +95,6 @@ Overwolf yet.
 | 2026-12-31 | The numbers of all matches are kept until one is saved or deleted | With 300 matches, opening a page no longer stops the window for about 0.2 s |
 | 2026-12-31 | The in-game window keeps its last 200 lines, and uses fonts from Windows | It no longer grows during a match, and asks nothing from the internet |
 | 2026-12-31 | Removed `modal.css` and four unused icons | 27 KB |
+| 2026-12-31 | Exact names of heroes and maps skip the search for misread letters | Preparing the advice with 300 matches takes 45 ms in place of 400 ms |
+| 2026-12-31 | The Live page prepares the advice again only after a match was saved | Once per match in place of three times |
+| 2026-12-31 | The in-game window opens with its hotkey only, and closes in place of being minimised | One window less during a match. Its memory hasn't been measured in Overwolf |
