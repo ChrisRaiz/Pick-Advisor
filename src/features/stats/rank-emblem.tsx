@@ -13,7 +13,8 @@ export function RankEmblem({ rank }: { rank: string }) {
 
   return (
     <div
-      aria-hidden="true" className="relative shrink-0" hidden={!isLoaded}
+      // The glow reaches over what's beside it, which has to stay clickable
+      aria-hidden="true" className="pointer-events-none relative shrink-0" hidden={!isLoaded}
       // An address in a style counts from the style sheet, not from the page
       style={{ '--emblem': `url("${new URL(src, document.baseURI).href}")` } as CSSProperties}
     >
