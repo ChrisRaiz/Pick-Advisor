@@ -3,9 +3,9 @@ export const slug = (name: string) =>
   name.normalize('NFD').toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/ /g, '-');
 
 // Pictures from the game. They aren't in the repo, and every page works without them.
-export const heroScene = (hero: string) => `art/scenes/${slug(hero)}.webp`;
-export const heroPortrait = (hero: string) => `art/portraits/${slug(hero)}.webp`;
-export const mapPicture = (map: string) => `art/maps/${slug(map)}.webp`;
+export const heroScene = (hero: string) => `art/scenes/${slug(hero)}.avif`;
+export const heroPortrait = (hero: string) => `art/portraits/${slug(hero)}.avif`;
+export const mapPicture = (map: string) => `art/maps/${slug(map)}.avif`;
 // Of a rank such as 'Emerald 4' or 'Grandmaster+'
 export const rankEmblem = (rank: string) => `art/ranks/${slug(rank.split(/[ +]/)[0])}.webp`;
 // What the scene looks like without the hero, and their outline above how near each part of them is
