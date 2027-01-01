@@ -40,6 +40,15 @@ export class CareerGuide {
         await this.start(command);
         return;
       }
+      if (command === 'skip') {
+        // Shown right away, since the next picture can take a second
+        if (this._import && this._isShown) {
+          this._import.skip();
+          setGuideStep(this._import.step());
+        }
+
+        return;
+      }
       if (command === 'finish' && this._import) {
         if (this._import instanceof HistoryImport) {
           setImportMatches(this._import.result());
@@ -119,9 +128,9 @@ export class CareerGuide {
   }
 
   // Shows afterwards where an import got stuck
-  private log({ title, checks, screen }: GuideStep) {
+  private log({ title, text: reason, checks, screen }: GuideStep) {
     const counts = checks.map(({ heroes, done }) => `${heroes}${done ? ' done' : ''}`).join(', ');
-    const text = `Import: ${title} | ${screen} | ${counts}`;
+    const text = `Import: ${title} | ${screen} | ${counts}${title === 'Hold still' ? ` | ${reason}` : ''}`;
 
     if (text !== this._lastLog) {
       this._lastLog = text;

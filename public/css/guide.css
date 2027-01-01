@@ -50,6 +50,10 @@ body {
   color: #c9d4ea;
 }
 
+#checks[hidden] + #buttons {
+  margin-top: -4px;
+}
+
 #checks {
   margin: 0 0 14px;
   padding: 12px 0;
@@ -94,8 +98,13 @@ body {
   font-size: 13px;
 }
 
+#buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 #guide #finish {
-  margin-right: 6px;
   font-weight: bold;
   color: #0d111c;
   background: #ffaa2b;

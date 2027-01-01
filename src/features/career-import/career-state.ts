@@ -3,7 +3,7 @@ import type { MatchRecord } from '../match-log/match-log';
 
 // The desktop and guide windows talk to the background through localStorage: every other
 // window hears about a change through its storage event.
-export type ImportCommand = 'start' | 'startWithRanks' | 'startHistory' | 'stop' | 'finish';
+export type ImportCommand = 'start' | 'startWithRanks' | 'startHistory' | 'skip' | 'stop' | 'finish';
 // Waiting for the game to open or a match to end
 export type ImportStatus = 'waiting' | 'running' | 'off';
 
